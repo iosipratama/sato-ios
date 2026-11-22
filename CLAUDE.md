@@ -56,6 +56,15 @@ One non-consumable, "Sato Plus". `Wallet.freeLimit` is 1, so the paywall appears
 
 The listing lives in `appStoreConnect/` and syncs through Bitrig. Edit those files, never the App Store Connect website — web edits surface as conflicts. Screenshot images under `assets/` are gitignored; only the manifests are committed. Sato Plus is priced in four purchasing-power tiers, set as Apple's equalized price for one US price per tier: high $12.99 (Switzerland, Norway, Denmark, Iceland, Luxembourg), normal $9.99 (the USA base; every unlisted storefront follows it), lower tier 1 $6.99 and lower tier 2 $3.99 (the manualPrices in the product's pricing.json). The amounts don't track exchange rates and want a review once a year.
 
+## Git
+
+Solo workflow, one long-lived branch: `main` (remote `origin` on GitHub).
+
+- **Small fixes** go straight to `main`.
+- **Big work** goes on a short-lived feature branch off `main`, merged back when done, then deleted.
+- **Push** `main` and any new tags to GitHub at the end of every session: `git push origin main --follow-tags`.
+- **Release tags.** Every App Store submission gets an annotated tag, per platform, at the commit that was built: `ios/1.0`, `ios/1.3`, `mac/1.0.3`, and so on. The message carries the date, e.g. `git tag -a ios/1.4 <commit> -m "Sato 1.4 (build 2) for iOS, uploaded 2026-12-01, submitted 2026-12-01"`. If the build is rejected and a new build is submitted, move the tag to the new build (`git tag -fa`, then `git push origin -f <tag>`) and say so in its message. The tagged commit is the last one before the upload; when the commits between the code that was built and that one only touched the listing, docs or the recorded build number, the message names the last code commit. Bitrig records the build number App Store Connect assigned in a "Record build N of X.Y" commit, sometimes just after the upload — when that commit is the only thing after the built code, tag it.
+- **Hotfixes** for a critical bug in a released version: branch from its tag (`git switch -c hotfix/ios-1.1.1 ios/1.1`), bump `MARKETING_VERSION`, fix, submit, tag `ios/1.1.1` on the branch, merge the branch into `main`, delete it, push.
 
 ## Key conventions
 
