@@ -245,8 +245,7 @@ struct AddWalletFlow: View {
         guard BitcoinAddress.isValidFormat(candidate) else {
             // A key that lost characters on the way fails its checksum; saying
             // so beats calling it a bad address.
-            let keyPrefixes = ["xpub", "ypub", "zpub", "xprv", "yprv", "zprv", "tpub", "upub", "vpub"]
-            if keyPrefixes.contains(String(candidate.prefix(4))) {
+            if ScannedKey.hasKeyPrefix(candidate) {
                 reject(candidate, "That key looks incomplete. Try copying it again.")
             } else {
                 reject(candidate, "That doesn’t look like a Bitcoin address or key.")
@@ -280,19 +279,14 @@ struct AddWalletFlow: View {
         let key: ExtendedPublicKey
         do {
             key = try ExtendedPublicKey(candidate)
-        } catch ExtendedPublicKey.ParseError.privateKey {
-            // Taken off the screen at once; nothing that can spend belongs here.
-            address = ""
-            reject("", "That’s a private key, which can spend your bitcoin. Sato only needs the public one: an xpub, ypub or zpub.")
-            return
-        } catch ExtendedPublicKey.ParseError.testnet {
-            reject(candidate, "That’s a testnet key. Sato watches real bitcoin only.")
-            return
-        } catch ExtendedPublicKey.ParseError.multisig {
-            reject(candidate, "Multisig wallets aren’t supported yet.")
-            return
         } catch {
-            reject(candidate, "That doesn’t look like a Bitcoin address or key.")
+            if error as? ExtendedPublicKey.ParseError == .privateKey {
+                // Taken off the screen at once; nothing that can spend belongs here.
+                address = ""
+                reject("", ScannedKey.message(for: error))
+            } else {
+                reject(candidate, ScannedKey.message(for: error))
+            }
             return
         }
 
@@ -309,28 +303,9 @@ struct AddWalletFlow: View {
             isScanningKey = false
         }
 
-        // An xpub with no history could be any type. Native SegWit is what
-        // today's wallets make, so it's the starting guess the picker offers.
-        let isTypeKnown = key.version != .xpub
-        var scan = ScannedKey(
-            key: key,
-            addressType: isTypeKnown ? key.version.impliedAddressType : .nativeSegwit,
-            isTypeKnown: isTypeKnown
-        )
-        do {
-            if let detected = try await AddressScanner.detectAddressType(for: key) {
-                scan.addressType = detected
-                scan.isTypeKnown = true
-            }
-            scan.found = try await AddressScanner.scan(key, as: scan.addressType, gap: AddressScanner.fullGap) { checked in
-                Task { @MainActor in checkedCount = checked }
-            }
-            scan.isComplete = true
-        } catch {
-            // As with an address, being offline is no verdict on the key: it
-            // saves, and the first refresh does the scan.
+        let scan = await ScannedKey.scan(key) { checked in
+            Task { @MainActor in checkedCount = checked }
         }
-
         scannedKey = scan
         advanceToCustomize()
     }
@@ -381,102 +356,6 @@ struct AddWalletFlow: View {
 
         modelContext.insert(wallet)
         dismiss()
-    }
-}
-
-/// What a pasted key turned up, held until the wallet is saved.
-struct ScannedKey {
-    var key: ExtendedPublicKey
-    var addressType: AddressType
-    /// False for a plain xpub with no history in any form, where the person
-    /// has to say which kind of addresses their wallet makes.
-    var isTypeKnown: Bool
-    var found: [AddressScanner.Found] = []
-    /// False when the scan didn't finish, so the first refresh runs it in full.
-    var isComplete = false
-
-    var balance: AddressBalance {
-        found.reduce(.zero) { running, item in
-            AddressBalance(
-                confirmedSatoshis: running.confirmedSatoshis + item.summary.balance.confirmedSatoshis,
-                pendingSatoshis: running.pendingSatoshis + item.summary.balance.pendingSatoshis
-            )
-        }
-    }
-}
-
-/// The key's findings above the customizer, in the same card shape.
-private struct KeySummaryCard: View {
-    let scan: ScannedKey
-    let onChooseType: (AddressType) -> Void
-
-    @Environment(PortfolioViewModel.self) private var viewModel
-
-    private var findings: String {
-        guard scan.isComplete else { return "Addresses will be found on the next refresh" }
-        switch scan.found.count {
-        case 0: return "No used addresses yet"
-        case 1: return "1 used address · \(viewModel.formattedBTC(scan.balance.totalBTC))"
-        case let count: return "\(count) used addresses · \(viewModel.formattedBTC(scan.balance.totalBTC))"
-        }
-    }
-
-    var body: some View {
-        VStack(spacing: 0) {
-            HStack(spacing: 14) {
-                Circle()
-                    .fill(.cardBackground)
-                    .frame(width: 44, height: 44)
-                    .overlay {
-                        Image(systemName: "key.horizontal")
-                            .font(.system(size: 17, weight: .semibold))
-                            .foregroundStyle(.label)
-                    }
-                    .accessibilityHidden(true)
-
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(scan.isTypeKnown ? "\(scan.addressType.displayName) key" : "Extended public key")
-                        .font(.system(size: 17, weight: .semibold))
-                        .foregroundStyle(.label)
-
-                    Text(findings)
-                        .font(.system(size: 14))
-                        .foregroundStyle(.secondaryLabel)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-
-                Spacer(minLength: 0)
-            }
-            .padding(.horizontal, 16)
-            .padding(.vertical, 12)
-            .accessibilityElement(children: .combine)
-
-            if !scan.isTypeKnown {
-                HStack {
-                    Text("Address type")
-                        .font(.system(size: 15))
-                        .foregroundStyle(.secondaryLabel)
-
-                    Spacer()
-
-                    Picker("Address type", selection: Binding(get: { scan.addressType }, set: onChooseType)) {
-                        ForEach(AddressType.allCases, id: \.self) { type in
-                            Text(type.displayName).tag(type)
-                        }
-                    }
-                    .pickerStyle(.menu)
-                    .labelsHidden()
-                    .tint(.brand)
-                }
-                .padding(.leading, 16)
-                .padding(.trailing, 8)
-                .padding(.bottom, 10)
-            }
-        }
-        .background(
-            RoundedRectangle(cornerRadius: 32, style: .continuous)
-                .fill(.groupedBackground)
-        )
     }
 }
 
