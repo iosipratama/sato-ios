@@ -204,6 +204,9 @@ struct HomeView: View {
             selectedWallet = nil
             compactColumn = .sidebar
         }
+        // Deleting a wallet stops its key too: watching it again later must
+        // start with a full scan, not this device's memory of the last one.
+        if let key = wallet.parsedKey { KeyScanLog.forget(key) }
         modelContext.delete(wallet)
     }
 

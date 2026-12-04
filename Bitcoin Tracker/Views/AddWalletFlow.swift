@@ -143,8 +143,12 @@ struct AddWalletFlow: View {
                 // A key goes straight on however it arrived: its checksum
                 // can't be met by accident mid-typing, and a private one must
                 // leave the screen at once.
-                let isKey = ExtendedPublicKey.isExtendedKeyShaped(candidate.filter { !$0.isWhitespace })
-                guard submitted || pasted || isKey else { return }
+                let compact = candidate.filter { !$0.isWhitespace }
+                let isKey = ExtendedPublicKey.isExtendedKeyShaped(compact)
+                // Long enough to be a pasted private key rather than someone
+                // typing "xprv"; damaged or whole, it goes at once.
+                let isPrivate = ScannedKey.looksPrivate(compact) && compact.count >= 100
+                guard submitted || pasted || isKey || isPrivate else { return }
                 Task { await accept(new) }
             }
     }
@@ -248,8 +252,11 @@ struct AddWalletFlow: View {
         guard BitcoinAddress.isValidFormat(candidate) else {
             // A key that lost characters on the way fails its checksum; saying
             // so beats calling it a bad address.
-            if ScannedKey.hasKeyPrefix(candidate) {
-                reject(candidate, "That key looks incomplete. Try copying it again.")
+            if ScannedKey.looksPrivate(candidate) {
+                address = ""
+                reject("", ScannedKey.privateKeyMessage)
+            } else if ScannedKey.hasKeyPrefix(candidate) {
+                reject(candidate, ScannedKey.incompleteMessage)
             } else {
                 reject(candidate, "That doesn’t look like a Bitcoin address or key.")
             }
@@ -307,7 +314,8 @@ struct AddWalletFlow: View {
         }
 
         let scan = await ScannedKey.scan(key) { checked in
-            Task { @MainActor in checkedCount = checked }
+            // Callbacks can land out of order; the count only goes up.
+            Task { @MainActor in checkedCount = max(checkedCount, checked) }
         }
         scannedKey = scan
         advanceToCustomize()
@@ -346,9 +354,7 @@ struct AddWalletFlow: View {
         wallet.goalSatoshis = goalEnabled ? Wallet.goalSatoshis(fromBTCText: goalText) : nil
 
         if let scannedKey {
-            wallet.watch(scannedKey.key, as: scannedKey.addressType)
-            wallet.adopt(scannedKey.found, key: scannedKey.key, among: allWallets)
-            if scannedKey.isComplete { KeyScanLog.recordFullScan(for: scannedKey.key) }
+            wallet.watch(scannedKey, among: allWallets)
         } else {
             let btcAddress = BitcoinAddress(address: trimmedAddress)
             if let checkedBalance {

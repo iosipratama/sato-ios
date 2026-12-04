@@ -57,19 +57,28 @@ struct ScannedKey {
     static func message(for error: Error) -> String {
         switch error as? ExtendedPublicKey.ParseError {
         case .privateKey:
-            "That’s a private key, which can spend your bitcoin. Sato only needs the public one: an xpub, ypub or zpub."
+            privateKeyMessage
         case .testnet:
             "That’s a testnet key. Sato watches real bitcoin only."
         case .multisig:
             "Multisig wallets aren’t supported yet."
         default:
-            "That key looks incomplete. Try copying it again."
+            incompleteMessage
         }
     }
 
     /// True for text that starts like a key but may have lost characters on
     /// the way, so it can be told apart from a mistyped address.
     static func hasKeyPrefix(_ text: String) -> Bool {
-        ["xpub", "ypub", "zpub", "xprv", "yprv", "zprv", "tpub", "upub", "vpub"].contains(String(text.prefix(4)))
+        ["xpub", "ypub", "zpub", "tpub", "upub", "vpub"].contains(String(text.prefix(4))) || looksPrivate(text)
     }
+
+    /// Starts like a private key, whole or not. Even a damaged one is close
+    /// enough to the real thing that it must leave the screen.
+    static func looksPrivate(_ text: String) -> Bool {
+        ["xprv", "yprv", "zprv", "tprv", "uprv", "vprv", "Yprv", "Zprv"].contains(String(text.prefix(4)))
+    }
+
+    static let privateKeyMessage = "That’s a private key, which can spend your bitcoin. Sato only needs the public one: an xpub, ypub or zpub."
+    static let incompleteMessage = "That key looks incomplete. Try copying it again."
 }

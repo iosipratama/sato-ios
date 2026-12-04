@@ -16,8 +16,10 @@ struct AddAddressView: View {
     @State private var scannedKey: ScannedKey?
     @State private var checkedCount = 0
 
+    /// Whitespace can't be part of an address or key, and a key copied from
+    /// a wrapped export arrives with line breaks inside it.
     private var trimmedAddress: String {
-        addressText.trimmingCharacters(in: .whitespacesAndNewlines)
+        addressText.filter { !$0.isWhitespace }
     }
 
     private var isValidFormat: Bool {
@@ -63,7 +65,7 @@ struct AddAddressView: View {
     private var formatMessage: String? {
         guard !trimmedAddress.isEmpty, !isValidFormat, !isKey else { return nil }
         return ScannedKey.hasKeyPrefix(trimmedAddress)
-            ? "That key looks incomplete. Try copying it again."
+            ? ScannedKey.incompleteMessage
             : "That doesn\u{2019}t look like a Bitcoin address or key."
     }
 
@@ -106,7 +108,7 @@ struct AddAddressView: View {
                         .onChange(of: addressText) { _, new in
                             previewBalance = nil
                             scannedKey = nil
-                            isKey = ExtendedPublicKey.isExtendedKeyShaped(new)
+                            isKey = ExtendedPublicKey.isExtendedKeyShaped(new.filter { !$0.isWhitespace })
                             // Emptied by the private-key guard below, whose
                             // warning has to outlive the text it removed.
                             guard !new.isEmpty else { return }
@@ -245,9 +247,17 @@ struct AddAddressView: View {
 
     /// Nothing that can spend stays on screen, even for a moment.
     private func refuseIfPrivateKey(_ text: String) {
-        guard ExtendedPublicKey.isExtendedKeyShaped(text) else { return }
+        let compact = text.filter { !$0.isWhitespace }
+        // Long enough to be a pasted private key rather than someone typing
+        // "xprv"; damaged or whole, it goes at once.
+        if ScannedKey.looksPrivate(compact), compact.count >= 100 {
+            addressText = ""
+            validationError = ScannedKey.privateKeyMessage
+            return
+        }
+        guard ExtendedPublicKey.isExtendedKeyShaped(compact) else { return }
         do {
-            _ = try ExtendedPublicKey(text)
+            _ = try ExtendedPublicKey(compact)
         } catch ExtendedPublicKey.ParseError.privateKey {
             addressText = ""
             validationError = ScannedKey.message(for: ExtendedPublicKey.ParseError.privateKey)
@@ -275,7 +285,8 @@ struct AddAddressView: View {
         isValidating = true
         checkedCount = 0
         let scan = await ScannedKey.scan(key) { checked in
-            Task { @MainActor in checkedCount = checked }
+            // Callbacks can land out of order; the count only goes up.
+            Task { @MainActor in checkedCount = max(checkedCount, checked) }
         }
         isValidating = false
         // Only if the field still holds the key that was scanned.
@@ -289,9 +300,7 @@ struct AddAddressView: View {
         guard canSave else { return }
 
         if let scannedKey {
-            wallet.watch(scannedKey.key, as: scannedKey.addressType)
-            wallet.adopt(scannedKey.found, key: scannedKey.key, among: allWallets)
-            if scannedKey.isComplete { KeyScanLog.recordFullScan(for: scannedKey.key) }
+            wallet.watch(scannedKey, among: allWallets)
             dismiss()
             return
         }

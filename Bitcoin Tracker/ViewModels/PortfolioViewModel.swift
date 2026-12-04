@@ -213,11 +213,15 @@ final class PortfolioViewModel {
 
         await refreshPrices()
 
-        // Not awaited, like the retry below: a key's scan can run to dozens of
-        // requests, and pull-to-refresh would hold its spinner for all of
-        // them. What it finds arrives with its balance already applied.
-        if !isDiscovering, wallets.contains(where: \.hasExtendedKey) {
-            Task { [weak self] in await self?.discoverAddresses(in: wallets) }
+        // Started once balances are in, so its requests don't share the
+        // explorer's patience with them, and not awaited, like the retry
+        // below: a key's scan can run to dozens of requests, and
+        // pull-to-refresh would hold its spinner for all of them. What it
+        // finds arrives with its balance already applied.
+        defer {
+            if !isDiscovering, wallets.contains(where: \.hasExtendedKey) {
+                Task { [weak self] in await self?.discoverAddresses(in: wallets) }
+            }
         }
 
         let addresses = wallets.flatMap(\.addressList).filter(Self.isDue)

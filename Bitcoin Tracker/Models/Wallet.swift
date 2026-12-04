@@ -200,12 +200,16 @@ extension Wallet {
     }
 
     /// Two devices scanning before they've synced can each add the same
-    /// address. The earliest copy stays, so both devices delete the same one
-    /// and never both copies.
+    /// address. A copy added by hand wins, then the earliest (one from before
+    /// `addedAt` existed counts as earliest), so both devices delete the same
+    /// copy and never both.
     func removeDuplicateAddresses() {
         let groups = Dictionary(grouping: addressList) { $0.address.lowercased() }
         for copies in groups.values where copies.count > 1 {
-            let ordered = copies.sorted { ($0.addedAt ?? .distantFuture) < ($1.addedAt ?? .distantFuture) }
+            let ordered = copies.sorted { lhs, rhs in
+                if lhs.isDerived != rhs.isDerived { return !lhs.isDerived }
+                return (lhs.addedAt ?? .distantPast) < (rhs.addedAt ?? .distantPast)
+            }
             for extra in ordered.dropFirst() {
                 addresses?.removeAll { $0.persistentModelID == extra.persistentModelID }
                 extra.modelContext?.delete(extra)
@@ -223,6 +227,14 @@ extension Wallet {
         }
         extendedKey = nil
         keyAddressType = nil
+    }
+
+    /// Takes on a pasted key and what its scan found. Both paste screens
+    /// save through here, so they can't drift apart.
+    func watch(_ scan: ScannedKey, among wallets: [Wallet]) {
+        watch(scan.key, as: scan.addressType)
+        adopt(scan.found, key: scan.key, among: wallets)
+        if scan.isComplete { KeyScanLog.recordFullScan(for: scan.key) }
     }
 
     /// The wallet already watching this key, in any of its prefixes.
