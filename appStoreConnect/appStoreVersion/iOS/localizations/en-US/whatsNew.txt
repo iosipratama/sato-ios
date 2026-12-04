@@ -1,8 +1,8 @@
-watch your whole wallet 🔑
+watch your whole wallet
 paste your xpub and sato finds all its addresses, even the new ones. it can see your bitcoin, never spend it.
 
-delete from inside a wallet 🗑️
+delete from inside a wallet
 tap ⋯ to remove a wallet, right where you are.
 
-steadier on slow internet 🌱
+steadier on slow internet
 your balance and activity load more reliably, even on a weak connection.

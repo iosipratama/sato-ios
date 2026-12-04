@@ -1,88 +1,78 @@
 {
   "appId": "6811720640",
   "derived": {
-    "appStoreVersionScreenshotSets": {
-      "IOS:1.3:en-US:APP_IPAD_PRO_3GEN_129": {
-        "screenshots": [
-          {
-            "fileName": "01-goals.png",
-            "fileSize": 516615,
-            "id": "66c00019-6029-8bc0-8004-22baf1ae111e",
-            "sourceFileChecksum": "3d194e0160cee55df303a23056fbb122"
-          },
-          {
-            "fileName": "02-progress.png",
-            "fileSize": 432299,
-            "id": "9c000019-6029-8bc0-8036-779fa311ca97",
-            "sourceFileChecksum": "fe372ef5ed8d0b08b55d4446a21f8d6d"
-          },
-          {
-            "fileName": "03-goal-every-stack.png",
-            "fileSize": 318932,
-            "id": "9e800019-6029-8bc0-8000-5ce1dbb911bb",
-            "sourceFileChecksum": "a1331ac2677380effff6adf1975c3985"
-          },
-          {
-            "fileName": "04-home-screen.png",
-            "fileSize": 1908221,
-            "id": "d6c00019-6029-8bc0-8021-dcd1607b2393",
-            "sourceFileChecksum": "108192facc0c875de1109643ab2703eb"
-          },
-          {
-            "fileName": "05-manifesto.png",
-            "fileSize": 309842,
-            "id": "4a400019-6029-8bc0-8017-d34d67c83a43",
-            "sourceFileChecksum": "4ee4ce0afb7f17074e974cc2f225f5e5"
-          }
-        ],
-        "setID": "5c584f1b-646e-4563-bab2-1d76fccc84bf"
+    "appAssetLibraryAssets": {
+      "00c00019-6029-8bc0-8034-150a34f7e5b4": {
+        "sourceFileChecksum": "1b114aa65099007b9380dd11deada2a1"
       },
-      "IOS:1.3:en-US:APP_IPHONE_67": {
-        "screenshots": [
-          {
-            "fileName": "01-goals.png",
-            "fileSize": 573602,
-            "id": "294ec1dd-f9b2-471b-a71f-5ad88b90fc9f",
-            "sourceFileChecksum": "8ec388cad902337b8f0fec1e6481ecb0"
-          },
-          {
-            "fileName": "02-progress-activity.png",
-            "fileSize": 623147,
-            "id": "ba800019-6029-8bc0-8024-df925aa11115",
-            "sourceFileChecksum": "9d930b10be592dc5e30d0e485192e422"
-          },
-          {
-            "fileName": "03-paste.png",
-            "fileSize": 411381,
-            "id": "2182d830-042c-488e-8819-690b44b98166",
-            "sourceFileChecksum": "d029b4b64af00e48bb5f49cfd921fc3e"
-          },
-          {
-            "fileName": "04-goal-every-stack.png",
-            "fileSize": 527826,
-            "id": "4819c22c-929d-41cc-bd0e-9f0ea9bedfb9",
-            "sourceFileChecksum": "e7382f941aeb58cd6b11faa785fa04c8"
-          },
-          {
-            "fileName": "05-home-screen.png",
-            "fileSize": 1032325,
-            "id": "2d2260e9-c40b-4845-ab54-2c8f5ecf4dc7",
-            "sourceFileChecksum": "c7ee32784f3502b9a340828585c8bb75"
-          },
-          {
-            "fileName": "06-your-way.png",
-            "fileSize": 448401,
-            "id": "6543dde7-1092-4e9a-827a-a2df00013172",
-            "sourceFileChecksum": "e71d47d165f868357c4971d5011e0520"
-          },
-          {
-            "fileName": "07-manifesto.png",
-            "fileSize": 232000,
-            "id": "5c767203-f23d-4cb9-b11a-f55af92761e0",
-            "sourceFileChecksum": "0aaf305832cafe7a0d4124dd293a03c1"
-          }
-        ],
-        "setID": "b49fc4f1-ed1b-4271-9ac2-44e4341040ef"
+      "05c00019-6029-8bc0-800a-fc4eea0b2140": {
+        "sourceFileChecksum": "e71d47d165f868357c4971d5011e0520"
+      },
+      "09000019-6029-8bc0-8000-bbca79b1aced": {
+        "sourceFileChecksum": "e7382f941aeb58cd6b11faa785fa04c8"
+      },
+      "2fc00019-6029-8bc0-8002-5029629e196d": {
+        "sourceFileChecksum": "aa566784128545d8119fc34698ec1e54"
+      },
+      "37800019-6029-8bc0-8019-f943dd45b38f": {
+        "sourceFileChecksum": "c62fbbff8cfb35a3ff27dac72bcde4ef"
+      },
+      "47000019-6029-8bc0-8015-41d9c390f438": {
+        "sourceFileChecksum": "1064c136a225a692e8605e8d99aa256b"
+      },
+      "4a400019-6029-8bc0-8017-d34d67c83a43": {
+        "sourceFileChecksum": "4ee4ce0afb7f17074e974cc2f225f5e5"
+      },
+      "66400019-6029-8bc0-8018-d801ce87b820": {
+        "sourceFileChecksum": "615f81306c26895d57dd1bd67245a6b1"
+      },
+      "66c00019-6029-8bc0-8004-22baf1ae111e": {
+        "sourceFileChecksum": "3d194e0160cee55df303a23056fbb122"
+      },
+      "73c00019-6029-8bc0-8013-ada10ded4a94": {
+        "sourceFileChecksum": "7dc00d9f79dc1e53cf6ee73999710a9c"
+      },
+      "86400019-6029-8bc0-802d-a4f0eda317d0": {
+        "sourceFileChecksum": "c7ee32784f3502b9a340828585c8bb75"
+      },
+      "88000019-6029-8bc0-800d-bf18eb69c6ab": {
+        "sourceFileChecksum": "53603e26695a443a6c68b98d890fe9ae"
+      },
+      "97400019-6029-8bc0-8011-d7aa759aab85": {
+        "sourceFileChecksum": "0aaf305832cafe7a0d4124dd293a03c1"
+      },
+      "98000019-6029-8bc0-8005-e25d18c64c0b": {
+        "sourceFileChecksum": "b0f724fa804d068af2fadb5134cef869"
+      },
+      "9c000019-6029-8bc0-8036-779fa311ca97": {
+        "sourceFileChecksum": "fe372ef5ed8d0b08b55d4446a21f8d6d"
+      },
+      "9e800019-6029-8bc0-8000-5ce1dbb911bb": {
+        "sourceFileChecksum": "a1331ac2677380effff6adf1975c3985"
+      },
+      "b4000019-6029-8bc0-801e-580726a23068": {
+        "sourceFileChecksum": "ec42d83559f8b09530bff81e2e7a81b9"
+      },
+      "ba800019-6029-8bc0-8024-df925aa11115": {
+        "sourceFileChecksum": "9d930b10be592dc5e30d0e485192e422"
+      },
+      "c0800019-6029-8bc0-803d-f504b8522e8d": {
+        "sourceFileChecksum": "d2d40c72eb50e4a0583e7056e4ae10b4"
+      },
+      "d0000019-6029-8bc0-8015-a33543091a4b": {
+        "sourceFileChecksum": "9571ba24c847d15e71f3822b1fe9b814"
+      },
+      "d2800019-6029-8bc0-802c-d9a285513781": {
+        "sourceFileChecksum": "8db26f76bed0d6a1534761dd4b80a587"
+      },
+      "d6c00019-6029-8bc0-8021-dcd1607b2393": {
+        "sourceFileChecksum": "108192facc0c875de1109643ab2703eb"
+      },
+      "f1c00019-6029-8bc0-8019-143f021f78ce": {
+        "sourceFileChecksum": "8ec388cad902337b8f0fec1e6481ecb0"
+      },
+      "fe400019-6029-8bc0-8008-bc9c296165f2": {
+        "sourceFileChecksum": "d029b4b64af00e48bb5f49cfd921fc3e"
       }
     },
     "inAppPurchasePricing": {
@@ -929,7 +919,7 @@
       ]
     }
   },
-  "formatVersion": 1,
+  "formatVersion": 2,
   "gitignore": "created",
   "resources": {
     "ageRatingDeclaration": {
@@ -961,7 +951,7 @@
         "violenceRealistic": "NONE",
         "violenceRealisticProlongedGraphicOrSadistic": "NONE"
       },
-      "id": "1ddf7d81-8527-45e5-9873-b9f18573d59f",
+      "id": "71a52d70-fc93-403d-8b5e-505c421299f4",
       "type": "ageRatingDeclarations"
     },
     "app": {
@@ -977,7 +967,7 @@
         "primaryCategory": "FINANCE",
         "secondaryCategory": "UTILITIES"
       },
-      "id": "1ddf7d81-8527-45e5-9873-b9f18573d59f",
+      "id": "71a52d70-fc93-403d-8b5e-505c421299f4",
       "type": "appInfos"
     },
     "appInfoLocalization:en-US": {
@@ -986,10 +976,10 @@
         "privacyPolicyUrl": "https://mekarya.studio/privacy/sato",
         "subtitle": "Watch Bitcoin wallets, no keys"
       },
-      "id": "4c32eb5a-7231-4024-a92d-e6388babff12",
+      "id": "747eb625-9f6c-42fc-a784-35c0d5061ee2",
       "type": "appInfoLocalizations"
     },
-    "appStoreReviewDetail:IOS:1.3": {
+    "appStoreReviewDetail:IOS:1.4": {
       "fields": {
         "contactEmail": "pratamaiosi@gmail.com",
         "contactFirstName": "Iosi",
@@ -998,105 +988,105 @@
         "demoAccountRequired": false,
         "notes": "Sato is a read-only (\"watch-only\") Bitcoin tracker. It holds no private keys, cannot send or receive funds, and has no trading, exchange or custody features. There is no account system and no sign-in, so no demo account is needed.\n\nTo try the app:\n1. Tap Continue on the welcome screen, then tap + to add a wallet.\n2. Add a public Bitcoin address: copy one, then tap Paste. Or tap the grey \"Paste an address to watch\" text and paste or type the address there, then press Return. A well-known public address with a balance you can use for testing: 1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa\n3. Give the wallet any name and tap the checkmark.\n4. Pull to refresh to re-fetch the balance and price.\n5. Settings lets you switch the fiat currency, hide fiat, show amounts in satoshis, and choose the theme.\n\nAdded in 1.1:\n- Goals: open a wallet, tap the ••• menu, choose Customize, switch on Goal and enter a BTC amount. Progress shows on the wallet and on the Home list.\n- Home Screen widgets: touch and hold the Home Screen, tap Edit > Add Widget, and search for Sato. There are two small widgets, Wallet and Goal. Touch and hold a widget and choose Edit Widget to pick a wallet; tapping the widget opens that wallet in the app.\n- Flip to hide: turn on Settings > Flip-to-Hide Balance, then place the iPhone face down to hide balances. They stay hidden when it is picked up; placing it face down again shows them.\n- Light theme: Settings > Theme (Automatic, Light, Dark).\n\nNew in 1.2:\n- App lock: Settings > Face ID (Touch ID on devices with Touch ID, Passcode on devices with neither). Once on, Sato asks to unlock when it opens and when you return to it; the device passcode works whenever biometrics fail. It is off by default.\n- Hide in app switcher: Settings > Hide in app switcher blurs Sato while it is in the app switcher. Off by default.\n\nData sources: on-chain balances come from public Esplora block explorers (mempool.space and mirrors); the BTC price comes from CoinGecko. Both are public, unauthenticated endpoints. Wallet names and addresses are stored only on the device.\n\nIn-app purchase: Sato Plus is a one-time non-consumable that lifts the one-wallet limit. The paywall appears when adding a second wallet: after creating the first wallet, tap + again. Restore Purchase is in Settings."
       },
-      "id": "6519b9f6-c168-480c-aa67-e6590d7e753d",
+      "id": "e4913fc8-0408-4f74-be1e-cc4a6e23942d",
       "type": "appStoreReviewDetails"
     },
-    "appStoreVersion:IOS:1.3": {
+    "appStoreVersion:IOS:1.4": {
       "fields": {
         "copyright": "2026 Iosi Pratama Putra",
         "releaseType": "AFTER_APPROVAL",
-        "versionString": "1.3"
+        "versionString": "1.4"
       },
-      "id": "e510d3c4-091d-4e06-83e3-1c0724e694cb",
+      "id": "f1826e2c-16c9-493b-8cdc-0ebded9087c3",
       "type": "appStoreVersions"
     },
-    "appStoreVersionLocalization:IOS:1.3:en-US": {
+    "appStoreVersionLocalization:IOS:1.4:en-US": {
       "fields": {
-        "description": "Sato is a calm, watch-only bitcoin tracker. See what you've saved without the noise.\n\nPaste a public address and see your balance. No account. No seed phrase. No keys. Sato can only look. It can never move your bitcoin.\n\nWHY SATO\n\nBitcoin goes up and down in dollars, and most apps make you feel every swing: charts, alerts, red numbers. But bitcoin tends to reward the people who do nothing. Sato is made for that. Open it now and then, see where you stand, close it again.\n\nWHAT YOU CAN DO\n\n- Track several wallets, each with one or more addresses\n- Organize by goal, like a house, college, or retirement, with your own icon and color\n- See balances in BTC or sats\n- Show value in 29 currencies, or hide fiat completely\n- See pending amounts separately, so nothing surprises you\n- Use Legacy, SegWit, and Taproot addresses\n\nPRIVATE BY DESIGN\n\nNo account, no analytics, no servers of our own. Your wallets stay on your phone and sync through your own private iCloud. Sato only asks public block explorers for balances and a price service for exchange rates. Nothing identifies you, because there's nothing to identify.\n\nSATO PLUS\n\nSato is free with one wallet. A single one-time purchase — never a subscription — unlocks as many wallets as you like.",
+        "description": "Sato is a calm, watch-only bitcoin tracker. See what you've saved without the noise.\n\nPaste a public address or xpub and see your balance. No account. No seed phrase. No private keys. Sato can only look. It can never move your bitcoin.\n\nWHY SATO\n\nBitcoin goes up and down in dollars, and most apps make you feel every swing: charts, alerts, red numbers. But bitcoin tends to reward the people who do nothing. Sato is made for that. Open it now and then, see where you stand, close it again.\n\nWHAT YOU CAN DO\n\n- Track several wallets, each with one or more addresses\n- Paste an xpub, ypub or zpub to follow a whole wallet, new addresses included\n- Organize by goal, like a house, college, or retirement, with your own icon and color\n- See balances in BTC or sats\n- Show value in 29 currencies, or hide fiat completely\n- See pending amounts separately, so nothing surprises you\n- Use Legacy, SegWit, and Taproot addresses\n\nPRIVATE BY DESIGN\n\nNo account, no analytics, no servers of our own. Your wallets stay on your phone and sync through your own private iCloud. Sato only asks public block explorers for balances and a price service for exchange rates. Nothing identifies you, because there's nothing to identify.\n\nSATO PLUS\n\nSato is free with one wallet. A single one-time purchase — never a subscription — unlocks as many wallets as you like.",
         "keywords": "savings,goal,sats,satoshi,address,balance,hodl,stack,fiat,currency,private,crypto,widget,target",
         "marketingUrl": "https://mekarya.studio/apps/sato",
         "promotionalText": "For long-term bitcoin holders saving for the future, Sato gives you peace, not price alerts or meme coins.",
         "supportUrl": "https://mekarya.studio/support/sato",
-        "whatsNew": "Sato on iPad. Track your bitcoin portfolio on your iPad too.\n\niCloud sync. Your wallets sync through your own iCloud account, so they stay up to date on your iPhone and iPad.\n\nRecent activity. See your latest transactions at a glance."
+        "whatsNew": "watch your whole wallet\npaste your xpub and sato finds all its addresses, even the new ones. it can see your bitcoin, never spend it.\n\ndelete from inside a wallet\ntap ⋯ to remove a wallet, right where you are.\n\nsteadier on slow internet\nyour balance and activity load more reliably, even on a weak connection."
       },
-      "id": "5c7395b7-999d-4f0b-9bf7-90e4c8c8b7a8",
+      "id": "efff2bfc-2f23-4e3d-a890-5a33252ae3a4",
       "type": "appStoreVersionLocalizations"
     },
-    "appStoreVersionScreenshotSet:IOS:1.3:en-US:APP_IPAD_PRO_3GEN_129": {
+    "appStoreVersionPlacementGroup:IOS:1.4:en-US:APP_SCREENSHOT:IPAD_13_PROFILE": {
       "fields": {
-        "screenshots": [
+        "appScreenshot": [
           {
-            "file": "01-goals.png",
-            "fileSize": 516615,
-            "sourceFileChecksum": "3d194e0160cee55df303a23056fbb122"
+            "checksum": "53603e26695a443a6c68b98d890fe9ae",
+            "fileName": "01-goals.png",
+            "fileSize": 606206
           },
           {
-            "file": "02-progress.png",
-            "fileSize": 432299,
-            "sourceFileChecksum": "fe372ef5ed8d0b08b55d4446a21f8d6d"
+            "checksum": "ec42d83559f8b09530bff81e2e7a81b9",
+            "fileName": "02-progress.png",
+            "fileSize": 517877
           },
           {
-            "file": "03-goal-every-stack.png",
-            "fileSize": 318932,
-            "sourceFileChecksum": "a1331ac2677380effff6adf1975c3985"
+            "checksum": "d2d40c72eb50e4a0583e7056e4ae10b4",
+            "fileName": "03-goal-every-stack.png",
+            "fileSize": 402736
           },
           {
-            "file": "04-home-screen.png",
-            "fileSize": 1908221,
-            "sourceFileChecksum": "108192facc0c875de1109643ab2703eb"
+            "checksum": "aa566784128545d8119fc34698ec1e54",
+            "fileName": "04-home-screen.png",
+            "fileSize": 2302392
           },
           {
-            "file": "05-manifesto.png",
-            "fileSize": 309842,
-            "sourceFileChecksum": "4ee4ce0afb7f17074e974cc2f225f5e5"
+            "checksum": "1b114aa65099007b9380dd11deada2a1",
+            "fileName": "05-manifesto.png",
+            "fileSize": 378646
           }
         ]
       },
-      "id": "5c584f1b-646e-4563-bab2-1d76fccc84bf",
-      "type": "appScreenshotSets"
+      "id": "efff2bfc-2f23-4e3d-a890-5a33252ae3a4",
+      "type": "appAssetLibraryPlacements"
     },
-    "appStoreVersionScreenshotSet:IOS:1.3:en-US:APP_IPHONE_67": {
+    "appStoreVersionPlacementGroup:IOS:1.4:en-US:APP_SCREENSHOT:IPHONE_DYNAMIC_ISLAND_LARGE_PROFILE": {
       "fields": {
-        "screenshots": [
+        "appScreenshot": [
           {
-            "file": "01-goals.png",
-            "fileSize": 573602,
-            "sourceFileChecksum": "8ec388cad902337b8f0fec1e6481ecb0"
+            "checksum": "7dc00d9f79dc1e53cf6ee73999710a9c",
+            "fileName": "01-goals.png",
+            "fileSize": 620237
           },
           {
-            "file": "02-progress-activity.png",
-            "fileSize": 623147,
-            "sourceFileChecksum": "9d930b10be592dc5e30d0e485192e422"
+            "checksum": "615f81306c26895d57dd1bd67245a6b1",
+            "fileName": "02-progress-activity.png",
+            "fileSize": 687685
           },
           {
-            "file": "03-paste.png",
-            "fileSize": 411381,
-            "sourceFileChecksum": "d029b4b64af00e48bb5f49cfd921fc3e"
+            "checksum": "c62fbbff8cfb35a3ff27dac72bcde4ef",
+            "fileName": "03-paste.png",
+            "fileSize": 455612
           },
           {
-            "file": "04-goal-every-stack.png",
-            "fileSize": 527826,
-            "sourceFileChecksum": "e7382f941aeb58cd6b11faa785fa04c8"
+            "checksum": "1064c136a225a692e8605e8d99aa256b",
+            "fileName": "04-goal-every-stack.png",
+            "fileSize": 629433
           },
           {
-            "file": "05-home-screen.png",
-            "fileSize": 1032325,
-            "sourceFileChecksum": "c7ee32784f3502b9a340828585c8bb75"
+            "checksum": "8db26f76bed0d6a1534761dd4b80a587",
+            "fileName": "05-home-screen.png",
+            "fileSize": 1395596
           },
           {
-            "file": "06-your-way.png",
-            "fileSize": 448401,
-            "sourceFileChecksum": "e71d47d165f868357c4971d5011e0520"
+            "checksum": "b0f724fa804d068af2fadb5134cef869",
+            "fileName": "06-your-way.png",
+            "fileSize": 489916
           },
           {
-            "file": "07-manifesto.png",
-            "fileSize": 232000,
-            "sourceFileChecksum": "0aaf305832cafe7a0d4124dd293a03c1"
+            "checksum": "9571ba24c847d15e71f3822b1fe9b814",
+            "fileName": "07-manifesto.png",
+            "fileSize": 285154
           }
         ]
       },
-      "id": "b49fc4f1-ed1b-4271-9ac2-44e4341040ef",
-      "type": "appScreenshotSets"
+      "id": "efff2bfc-2f23-4e3d-a890-5a33252ae3a4",
+      "type": "appAssetLibraryPlacements"
     },
     "availability": {
       "fields": {
