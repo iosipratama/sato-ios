@@ -40,10 +40,15 @@ final class ActivityStore {
 
     /// Keyed by the address set rather than the wallet, so adding or removing an
     /// address starts a fresh history instead of showing one that no longer
-    /// adds up.
+    /// adds up. Built from the addresses whose history is fetched, which stays
+    /// short even for a key with hundreds of spent ones.
     static func key(for wallet: Wallet) -> String {
-        wallet.addressList.map(\.address).sorted().joined(separator: ",")
+        wallet.activitySources.map(\.address).sorted().joined(separator: ",")
     }
+
+    /// Address sets change as keys find new addresses, and each change leaves
+    /// an entry nothing will ask for again.
+    private static let maxEntries = 30
 
     func entry(for wallet: Wallet) -> Entry? { entries[Self.key(for: wallet)] }
     func isLoading(_ wallet: Wallet) -> Bool { loadingKeys.contains(Self.key(for: wallet)) }
@@ -131,6 +136,10 @@ final class ActivityStore {
     }
 
     private func save() {
+        if entries.count > Self.maxEntries {
+            let keep = entries.sorted { $0.value.updated > $1.value.updated }.prefix(Self.maxEntries)
+            entries = Dictionary(uniqueKeysWithValues: keep.map { ($0.key, $0.value) })
+        }
         guard let data = try? JSONEncoder().encode(entries) else { return }
         try? data.write(to: fileURL, options: [.atomic, .completeFileProtection])
     }

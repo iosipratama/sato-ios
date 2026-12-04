@@ -150,9 +150,21 @@ extension Wallet {
         modelContext != nil && !isDeleted && extendedKey == key.serialized && keyAddressType == type
     }
 
-    /// Adds what a scan found. An address already in this wallet by hand is
-    /// tagged as the key's; one tracked in another wallet is left there, since
-    /// the same address twice would be counted twice.
+    /// Indices below the last used address on a chain that aren't among the
+    /// key's addresses here: never used when last looked at, or tracked
+    /// elsewhere. The daily scan looks at them again.
+    func holes(on chain: AddressScanner.Chain, key: ExtendedPublicKey) -> [Int] {
+        let known = Set(
+            derivedAddresses
+                .filter { $0.derivationChain == chain.rawValue }
+                .compactMap(\.derivationIndex)
+        )
+        return (0..<nextIndex(on: chain, key: key)).filter { !known.contains($0) }
+    }
+
+    /// Adds what a scan found. An address already tracked by hand, here or in
+    /// another wallet, stays as it is: the same address twice would be
+    /// counted twice, and one added by hand stays the person's to remove.
     func adopt(_ found: [AddressScanner.Found], key: ExtendedPublicKey, among wallets: [Wallet]) {
         var own: [String: BitcoinAddress] = [:]
         for address in addressList { own[address.address.lowercased()] = address }
@@ -166,9 +178,11 @@ extension Wallet {
         for item in found {
             let id = item.address.lowercased()
             if let existing = own[id] {
-                existing.derivationChain = item.chain.rawValue
-                existing.derivationIndex = item.index
-                existing.apply(item.summary.balance)
+                if existing.isDerived {
+                    existing.apply(item.summary.balance)
+                } else {
+                    KeyScanLog.recordSkipped(index: item.index, for: key, on: item.chain)
+                }
             } else if elsewhere.contains(id) {
                 KeyScanLog.recordSkipped(index: item.index, for: key, on: item.chain)
             } else {
@@ -202,6 +216,7 @@ extension Wallet {
     /// Forgets the key and every address found through it. Addresses added by
     /// hand stay.
     func stopWatchingKey() {
+        if let key = parsedKey { KeyScanLog.forget(key) }
         for address in derivedAddresses {
             addresses?.removeAll { $0.persistentModelID == address.persistentModelID }
             address.modelContext?.delete(address)

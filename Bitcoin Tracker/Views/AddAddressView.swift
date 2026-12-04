@@ -24,9 +24,9 @@ struct AddAddressView: View {
         BitcoinAddress.isValidFormat(trimmedAddress)
     }
 
-    private var isKey: Bool {
-        ExtendedPublicKey.isExtendedKeyShaped(trimmedAddress)
-    }
+    /// Worked out once per edit: it decodes the whole string with a double
+    /// SHA-256, and half the view's properties ask.
+    @State private var isKey = false
 
     private var duplicateOwner: Wallet? {
         Wallet.owner(of: trimmedAddress, in: allWallets)
@@ -106,6 +106,7 @@ struct AddAddressView: View {
                         .onChange(of: addressText) { _, new in
                             previewBalance = nil
                             scannedKey = nil
+                            isKey = ExtendedPublicKey.isExtendedKeyShaped(new)
                             // Emptied by the private-key guard below, whose
                             // warning has to outlive the text it removed.
                             guard !new.isEmpty else { return }

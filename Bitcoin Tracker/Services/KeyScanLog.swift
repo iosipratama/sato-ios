@@ -33,6 +33,18 @@ enum KeyScanLog {
         UserDefaults.standard.set(updated, forKey: skippedKey)
     }
 
+    /// Wipes what this device remembers about a key, so watching it again
+    /// starts with a full scan.
+    static func forget(_ key: ExtendedPublicKey) {
+        var dates = log
+        dates[id(for: key)] = nil
+        UserDefaults.standard.set(dates, forKey: defaultsKey)
+
+        var indexes = skipped
+        for chain in AddressScanner.Chain.allCases { indexes[skipID(for: key, chain)] = nil }
+        UserDefaults.standard.set(indexes, forKey: skippedKey)
+    }
+
     private static let skippedKey = "extendedKeySkippedIndexes"
 
     private static var skipped: [String: Int] {

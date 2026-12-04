@@ -263,21 +263,40 @@ final class PortfolioViewModel {
         for wallet in wallets where !wallet.isDeleted && wallet.hasExtendedKey {
             wallet.removeDuplicateAddresses()
 
-            guard let key = wallet.parsedKey, let type = wallet.keyAddressType else { continue }
+            guard let key = wallet.parsedKey, var type = wallet.keyAddressType else { continue }
             let isFullScan = KeyScanLog.isFullScanDue(for: key, interval: Self.fullScanInterval)
 
             do {
-                let found = try await AddressScanner.scan(
+                // A plain xpub saved before anything was found may carry a
+                // guessed type. Once history appears in some form, that wins.
+                if isFullScan, key.version == .xpub, wallet.derivedAddresses.isEmpty,
+                   let detected = try await AddressScanner.detectAddressType(for: key),
+                   detected != type, wallet.isWatching(key, as: type) {
+                    wallet.keyAddressType = detected
+                    type = detected
+                }
+
+                var found = try await AddressScanner.scan(
                     key,
                     as: type,
                     receiveFrom: wallet.nextIndex(on: .receive, key: key),
                     changeFrom: wallet.nextIndex(on: .change, key: key),
                     gap: isFullScan ? AddressScanner.fullGap : AddressScanner.routineGap
                 )
+                if isFullScan {
+                    for chain in AddressScanner.Chain.allCases {
+                        found += try await AddressScanner.check(
+                            key, as: type, chain: chain, indices: wallet.holes(on: chain, key: key)
+                        )
+                    }
+                }
+
                 // The scan took a while; the key may have been stopped or the
-                // wallet deleted since it began.
+                // wallet deleted since it began, and other wallets may have
+                // gained addresses that mustn't be counted twice.
                 guard wallet.isWatching(key, as: type) else { continue }
-                wallet.adopt(found, key: key, among: wallets)
+                let current = (try? wallet.modelContext?.fetch(FetchDescriptor<Wallet>())) ?? wallets
+                wallet.adopt(found, key: key, among: current)
                 if isFullScan { KeyScanLog.recordFullScan(for: key) }
             } catch {
                 continue

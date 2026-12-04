@@ -125,6 +125,40 @@ nonisolated enum AddressScanner {
         return (found, next - start)
     }
 
+    /// Looks up particular indices on one chain: those below the last used
+    /// address that weren't used at the last look. A wallet can hand out
+    /// several addresses before any is paid, and one paid late sits below
+    /// where the forward scan starts.
+    @concurrent
+    static func check(
+        _ key: ExtendedPublicKey,
+        as type: AddressType,
+        chain: Chain,
+        indices: [Int]
+    ) async throws -> [Found] {
+        guard !indices.isEmpty else { return [] }
+        let chainKey = try key.child(UInt32(chain.rawValue))
+        var found: [Found] = []
+
+        for start in stride(from: 0, to: indices.count, by: batchSize) {
+            let batch = try indices[start..<min(start + batchSize, indices.count)].map { index in
+                (index, try chainKey.child(UInt32(index)).address(as: type))
+            }
+            try await withThrowingTaskGroup(of: Found?.self) { group in
+                for (index, address) in batch {
+                    group.addTask {
+                        let summary = try await summary(for: address)
+                        return summary.isUsed ? Found(chain: chain, index: index, address: address, summary: summary) : nil
+                    }
+                }
+                for try await item in group {
+                    if let item { found.append(item) }
+                }
+            }
+        }
+        return found
+    }
+
     private static func summary(for address: String) async throws -> AddressSummary {
         try await BitcoinAPIService.retrying {
             try await BitcoinAPIService.shared.fetchSummary(for: address)

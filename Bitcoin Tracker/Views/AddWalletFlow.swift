@@ -139,9 +139,12 @@ struct AddWalletFlow: View {
                 guard !isChecking, new != rejectedAddress else { return }
                 let submitted = new.contains(where: \.isNewline)
                 let candidate = BitcoinAddress.extracted(from: new)
-                let pasted = old.isEmpty
-                    && (BitcoinAddress.isValidFormat(candidate) || ExtendedPublicKey.isExtendedKeyShaped(candidate))
-                guard submitted || pasted else { return }
+                let pasted = old.isEmpty && BitcoinAddress.isValidFormat(candidate)
+                // A key goes straight on however it arrived: its checksum
+                // can't be met by accident mid-typing, and a private one must
+                // leave the screen at once.
+                let isKey = ExtendedPublicKey.isExtendedKeyShaped(candidate.filter { !$0.isWhitespace })
+                guard submitted || pasted || isKey else { return }
                 Task { await accept(new) }
             }
     }
