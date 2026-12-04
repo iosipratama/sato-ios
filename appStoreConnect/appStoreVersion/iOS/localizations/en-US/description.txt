@@ -1,6 +1,6 @@
 Sato is a calm, watch-only bitcoin tracker. See what you've saved without the noise.
 
-Paste a public address and see your balance. No account. No seed phrase. No keys. Sato can only look. It can never move your bitcoin.
+Paste a public address or xpub and see your balance. No account. No seed phrase. No private keys. Sato can only look. It can never move your bitcoin.
 
 WHY SATO
 
@@ -9,6 +9,7 @@ Bitcoin goes up and down in dollars, and most apps make you feel every swing: ch
 WHAT YOU CAN DO
 
 - Track several wallets, each with one or more addresses
+- Paste an xpub, ypub or zpub to follow a whole wallet, new addresses included
 - Organize by goal, like a house, college, or retirement, with your own icon and color
 - See balances in BTC or sats
 - Show value in 29 currencies, or hide fiat completely
