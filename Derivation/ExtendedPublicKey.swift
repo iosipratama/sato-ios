@@ -42,6 +42,12 @@ nonisolated struct ExtendedPublicKey: Equatable, Sendable {
         case invalidChild
     }
 
+    /// True for anything shaped like an extended key, public or private, so
+    /// the caller can say why it was refused rather than "not an address".
+    static func isExtendedKeyShaped(_ string: String) -> Bool {
+        Base58.decodeCheck(string.trimmingCharacters(in: .whitespacesAndNewlines))?.count == 78
+    }
+
     init(_ string: String) throws {
         let trimmed = string.trimmingCharacters(in: .whitespacesAndNewlines)
         guard let data = Base58.decodeCheck(trimmed), data.count == 78 else {
@@ -87,7 +93,7 @@ nonisolated struct ExtendedPublicKey: Equatable, Sendable {
         }
 
         let sum = Secp256k1.add(
-            Secp256k1.multiply(Secp256k1.generator, by: tweak),
+            Secp256k1.multiplyGenerator(by: tweak),
             Secp256k1.JacobianPoint(publicKey)
         )
         guard let childKey = sum.affine else { throw DerivationError.invalidChild }
@@ -151,6 +157,14 @@ nonisolated enum AddressType: String, Codable, Sendable, CaseIterable {
     case nestedSegwit
     /// P2WPKH, "bc1q…" (BIP 84).
     case nativeSegwit
+
+    var displayName: String {
+        switch self {
+        case .legacy: "Legacy"
+        case .nestedSegwit: "Nested SegWit"
+        case .nativeSegwit: "Native SegWit"
+        }
+    }
 
     func address(forHash160 hash: [UInt8]) -> String {
         switch self {

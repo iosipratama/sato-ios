@@ -13,7 +13,7 @@ nonisolated enum Secp256k1 {
         y: UInt256(hex: "483ADA7726A3C4655DA4FBFC0E1108A8FD17B448A68554199C47D08FFB10D4B8")!
     )
 
-    private static let seven = UInt256(limbs: [7, 0, 0, 0])
+    private static let seven = UInt256(7, 0, 0, 0)
     private static let inverseExponent = UInt256(hex: "FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFEFFFFFC2D")!
     /// (p + 1) / 4. p ≡ 3 (mod 4), so a square root is a single exponentiation.
     private static let sqrtExponent = UInt256(hex: "3FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFBFFFFF0C")!
@@ -74,6 +74,31 @@ nonisolated enum Secp256k1 {
     }
 
     // MARK: - Group law
+
+    /// k·G from a table of d·16ⁱ·G for every nibble position i and digit d, so
+    /// a derivation is at most 64 additions and no doublings at all.
+    static func multiplyGenerator(by scalar: UInt256) -> JacobianPoint {
+        var result = JacobianPoint.infinity
+        for window in 0..<64 {
+            let digit = scalar.nibble(window)
+            if digit != 0 { result = add(result, generatorTable[window][digit - 1]) }
+        }
+        return result
+    }
+
+    /// Built once, on first use: 64 rows of 15 points.
+    private static let generatorTable: [[JacobianPoint]] = {
+        var rows: [[JacobianPoint]] = []
+        rows.reserveCapacity(64)
+        var base = JacobianPoint(generator)
+        for _ in 0..<64 {
+            var row: [JacobianPoint] = [base]
+            for _ in 1..<15 { row.append(add(row[row.count - 1], base)) }
+            rows.append(row)
+            base = double(double(double(double(base))))
+        }
+        return rows
+    }()
 
     static func multiply(_ point: Point, by scalar: UInt256) -> JacobianPoint {
         let base = JacobianPoint(point)
@@ -165,23 +190,26 @@ nonisolated enum Secp256k1 {
 
     /// p = 2²⁵⁶ − 0x1000003D1, so 2²⁵⁶ ≡ 0x1000003D1 and the high half of a
     /// product folds back into the low half with one small multiplication.
-    private static func reduce(_ wide: [UInt64]) -> UInt256 {
+    private static func reduce(_ wide: (low: UInt256, high: UInt256)) -> UInt256 {
         let fold: UInt64 = 0x1_0000_03D1
 
-        var low: [UInt64] = [0, 0, 0, 0]
         var carry: UInt64 = 0
-        for index in 0..<4 {
-            let (high, product) = wide[index + 4].multipliedFullWidth(by: fold)
-            let (sum, overflowA) = wide[index].addingReportingOverflow(product)
+        func step(_ low: UInt64, _ high: UInt64) -> UInt64 {
+            let (product, productLow) = high.multipliedFullWidth(by: fold)
+            let (sum, overflowA) = low.addingReportingOverflow(productLow)
             let (total, overflowB) = sum.addingReportingOverflow(carry)
-            low[index] = total
-            carry = high &+ (overflowA ? 1 : 0) &+ (overflowB ? 1 : 0)
+            carry = product &+ (overflowA ? 1 : 0) &+ (overflowB ? 1 : 0)
+            return total
         }
+        let r0 = step(wide.low.w0, wide.high.w0)
+        let r1 = step(wide.low.w1, wide.high.w1)
+        let r2 = step(wide.low.w2, wide.high.w2)
+        let r3 = step(wide.low.w3, wide.high.w3)
 
         let (high, product) = carry.multipliedFullWidth(by: fold)
-        var (result, overflow) = UInt256(limbs: low).addingReportingOverflow(UInt256(limbs: [product, high, 0, 0]))
+        var (result, overflow) = UInt256(r0, r1, r2, r3).addingReportingOverflow(UInt256(product, high, 0, 0))
         if overflow {
-            result = result.addingReportingOverflow(UInt256(limbs: [fold, 0, 0, 0])).partialValue
+            result = result.addingReportingOverflow(UInt256(fold, 0, 0, 0)).partialValue
         }
         while result >= p {
             result = result.subtractingReportingOverflow(p).partialValue
