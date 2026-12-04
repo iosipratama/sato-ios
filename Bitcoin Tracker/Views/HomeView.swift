@@ -47,7 +47,7 @@ struct HomeView: View {
     /// The oldest successful fetch across the portfolio — the honest answer to
     /// "how current is this number?"
     private var oldestUpdate: Date? {
-        wallets.flatMap(\.addressList).compactMap(\.lastUpdated).min()
+        wallets.compactMap(\.lastUpdated).min()
     }
 
     /// Read from the window, not from inside a column: the sidebar reports

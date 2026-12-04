@@ -35,6 +35,13 @@ final class Wallet {
     /// and never changed afterwards.
     var widgetID: UUID?
 
+    /// The extended public key (xpub, ypub or zpub) this wallet watches, if
+    /// any. The addresses found below it live in `addresses` beside any added
+    /// by hand, so every total and list reads them without knowing the
+    /// difference.
+    var extendedKey: String?
+    private var addressTypeName: String?
+
     var symbol: WalletSymbol {
         get { symbolName.flatMap(WalletSymbol.init(rawValue:)) ?? Self.defaultSymbol(for: name) }
         set { symbolName = newValue.rawValue }
@@ -69,6 +76,95 @@ final class Wallet {
     var totalSatoshis: Int64 { balance.totalSatoshis }
 
     var totalBTC: Double { balance.totalBTC }
+}
+
+// MARK: - Extended key
+
+extension Wallet {
+    var keyAddressType: AddressType? {
+        get { addressTypeName.flatMap(AddressType.init(rawValue:)) }
+        set { addressTypeName = newValue?.rawValue }
+    }
+
+    /// Parsed on demand: the key's string is what syncs, and parsing costs a
+    /// square root, so this is for scans rather than for view bodies.
+    var parsedKey: ExtendedPublicKey? {
+        extendedKey.flatMap { try? ExtendedPublicKey($0) }
+    }
+
+    var hasExtendedKey: Bool { extendedKey != nil }
+
+    var derivedAddresses: [BitcoinAddress] { addressList.filter(\.isDerived) }
+
+    /// Everything but a key's spent addresses: what the wallet's list shows,
+    /// what the widget refetches, and what the "Updated" stamp is read from.
+    var liveAddresses: [BitcoinAddress] { addressList.filter { !$0.isSpentDerived } }
+
+    /// When the wallet's figures were last current. Read from the live
+    /// addresses, but a key whose addresses are all spent still has a time:
+    /// the last check of those.
+    var lastUpdated: Date? {
+        liveAddresses.isEmpty
+            ? addressList.compactMap(\.lastUpdated).max()
+            : liveAddresses.compactMap(\.lastUpdated).min()
+    }
+
+    var spentDerivedCount: Int { addressList.count(where: \.isSpentDerived) }
+
+    /// The first index past the last used address on a chain, where the next
+    /// scan starts.
+    func nextIndex(on chain: AddressScanner.Chain) -> Int {
+        let used = derivedAddresses
+            .filter { $0.derivationChain == chain.rawValue }
+            .compactMap(\.derivationIndex)
+        return (used.max() ?? -1) + 1
+    }
+
+    func watch(_ key: ExtendedPublicKey, as type: AddressType) {
+        extendedKey = key.serialized
+        keyAddressType = type
+    }
+
+    /// Adds what a scan found, skipping anything already tracked here or in
+    /// another wallet: the same address twice would be counted twice.
+    func adopt(_ found: [AddressScanner.Found], among wallets: [Wallet]) {
+        for item in found where Wallet.owner(of: item.address, in: wallets + [self]) == nil {
+            let address = BitcoinAddress(address: item.address)
+            address.derivationChain = item.chain.rawValue
+            address.derivationIndex = item.index
+            address.apply(item.summary.balance)
+            add(address)
+        }
+    }
+
+    /// Two devices scanning before they've synced can each add the same
+    /// address. Whichever copy arrives second goes.
+    func removeDuplicateAddresses() {
+        var seen: Set<String> = []
+        for address in addressList where !seen.insert(address.address).inserted {
+            addresses?.removeAll { $0.persistentModelID == address.persistentModelID }
+            address.modelContext?.delete(address)
+        }
+    }
+
+    /// Forgets the key and every address found through it. Addresses added by
+    /// hand stay.
+    func stopWatchingKey() {
+        for address in derivedAddresses {
+            addresses?.removeAll { $0.persistentModelID == address.persistentModelID }
+            address.modelContext?.delete(address)
+        }
+        extendedKey = nil
+        keyAddressType = nil
+    }
+
+    /// The wallet already watching this key, in any of its prefixes.
+    static func owner(ofKey key: ExtendedPublicKey, in wallets: [Wallet]) -> Wallet? {
+        wallets.first { wallet in
+            guard let other = wallet.parsedKey else { return false }
+            return other.publicKey == key.publicKey && other.chainCode == key.chainCode
+        }
+    }
 }
 
 // MARK: - Goal
@@ -129,11 +225,11 @@ extension Wallet {
             name: name,
             symbol: symbol,
             accent: accent,
-            addresses: addressList.map(\.address),
+            addresses: liveAddresses.map(\.address),
             balanceSatoshis: balance.confirmedSatoshis,
             pendingSatoshis: balance.pendingSatoshis,
             goalSatoshis: goalSatoshis,
-            lastUpdated: addressList.compactMap(\.lastUpdated).min()
+            lastUpdated: lastUpdated
         )
     }
 }

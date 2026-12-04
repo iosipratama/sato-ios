@@ -212,8 +212,9 @@ final class PortfolioViewModel {
         defer { isLoading = false }
 
         await refreshPrices()
+        await discoverAddresses(in: wallets)
 
-        let addresses = wallets.flatMap(\.addressList)
+        let addresses = wallets.flatMap(\.addressList).filter(Self.isDue)
         guard !addresses.isEmpty else {
             lastRefreshFailed = false
             return
@@ -230,6 +231,42 @@ final class PortfolioViewModel {
         Task { [weak self] in
             try? await Task.sleep(for: Self.retryDelay)
             await self?.retryQuietly(stillFailing)
+        }
+    }
+
+    // MARK: - Extended keys
+
+    /// How long a key's spent addresses, and the full twenty-address lookahead,
+    /// go between checks.
+    private static let fullScanInterval: TimeInterval = 24 * 60 * 60
+
+    private static func isDue(_ address: BitcoinAddress) -> Bool {
+        guard address.isSpentDerived, let updated = address.lastUpdated else { return true }
+        return updated.addingTimeInterval(fullScanInterval) < .now
+    }
+
+    /// Looks past each key's last used address for new ones. Quiet on failure:
+    /// the addresses already found still refresh, and the next pull tries again.
+    private func discoverAddresses(in wallets: [Wallet]) async {
+        for wallet in wallets where wallet.hasExtendedKey {
+            wallet.removeDuplicateAddresses()
+
+            guard let key = wallet.parsedKey, let type = wallet.keyAddressType else { continue }
+            let isFullScan = KeyScanLog.isFullScanDue(for: key, interval: Self.fullScanInterval)
+
+            do {
+                let found = try await AddressScanner.scan(
+                    key,
+                    as: type,
+                    receiveFrom: wallet.nextIndex(on: .receive),
+                    changeFrom: wallet.nextIndex(on: .change),
+                    gap: isFullScan ? AddressScanner.fullGap : AddressScanner.routineGap
+                )
+                wallet.adopt(found, among: wallets)
+                if isFullScan { KeyScanLog.recordFullScan(for: key) }
+            } catch {
+                continue
+            }
         }
     }
 

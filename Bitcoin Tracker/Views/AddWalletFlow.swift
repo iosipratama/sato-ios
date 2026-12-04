@@ -24,6 +24,11 @@ struct AddWalletFlow: View {
     @FocusState private var isAddressFocused: Bool
     @State private var pasteButtonGeneration = 0
 
+    /// Set when what was pasted is an extended key rather than an address.
+    @State private var scannedKey: ScannedKey?
+    @State private var isScanningKey = false
+    @State private var checkedCount = 0
+
     @State private var name = ""
     @State private var accent: WalletAccent = .blue
     @State private var symbol: WalletSymbol = .family
@@ -42,6 +47,16 @@ struct AddWalletFlow: View {
 
     private var trimmedAddress: String {
         address.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    /// A key is three times an address's length, so it steps down a size
+    /// further and gets more lines rather than shrinking to fit.
+    private var fieldFontSize: CGFloat {
+        switch address.count {
+        case 91...: 17
+        case 45...: 22
+        default: 26
+        }
     }
 
     /// The limit is part of `canSave` rather than a guard inside `save()`, so
@@ -107,37 +122,44 @@ struct AddWalletFlow: View {
     /// keystrokes can land in one update, for a paste.
     private var addressField: some View {
         TextField("", text: $address, prompt: addressPrompt, axis: .vertical)
-            .font(.system(size: address.count > 44 ? 22 : 26, weight: .semibold))
+            .font(.system(size: fieldFontSize, weight: .semibold))
             .foregroundStyle(Custom.labelPrimary)
             .multilineTextAlignment(.center)
-            .lineLimit(1...3)
+            .lineLimit(1...5)
             .autocorrectionDisabled()
             .textInputAutocapitalization(.never)
             .keyboardType(.asciiCapable)
             .submitLabel(.continue)
             .focused($isAddressFocused)
             .disabled(isChecking)
-            .accessibilityLabel("Bitcoin address")
+            .accessibilityLabel("Bitcoin address or extended public key")
             .onChange(of: address) { old, new in
                 // `accept` writes the field too; by the time that change lands
                 // it is either checking the address or has rejected it.
                 guard !isChecking, new != rejectedAddress else { return }
                 let submitted = new.contains(where: \.isNewline)
-                let pasted = old.isEmpty && BitcoinAddress.isValidFormat(BitcoinAddress.extracted(from: new))
+                let candidate = BitcoinAddress.extracted(from: new)
+                let pasted = old.isEmpty
+                    && (BitcoinAddress.isValidFormat(candidate) || ExtendedPublicKey.isExtendedKeyShaped(candidate))
                 guard submitted || pasted else { return }
                 Task { await accept(new) }
             }
     }
 
     private var addressPrompt: Text {
-        Text("Paste an address to watch")
+        Text("Paste an address or xpub")
             .foregroundStyle(Custom.labelQuaternary)
+    }
+
+    private var busyTitle: String {
+        guard isScanningKey else { return "Checking" }
+        return checkedCount == 0 ? "Scanning" : "Scanning · \(checkedCount) checked"
     }
 
     @ViewBuilder
     private var pasteAction: some View {
         if isChecking {
-            CapsuleActionButton(title: "Checking", isBusy: true) {}
+            CapsuleActionButton(title: busyTitle, isBusy: true) {}
         } else {
             // PasteButton rather than a styled button over UIPasteboard: the
             // system treats it as explicit consent, so it never raises the
@@ -171,20 +193,28 @@ struct AddWalletFlow: View {
         VStack(spacing: 0) {
             SheetHeader(
                 title: "Customize",
-                subtitle: BitcoinAddress(address: trimmedAddress).shortAddress,
+                subtitle: BitcoinAddress.shortened(trimmedAddress),
                 onClose: { dismiss() },
                 onConfirm: save,
                 canConfirm: canSave
             )
 
             ScrollView {
-                WalletCustomizer(
-                    name: $name,
-                    accent: $accent,
-                    symbol: $symbol,
-                    goalEnabled: $goalEnabled,
-                    goalText: $goalText
-                )
+                VStack(spacing: 6) {
+                    if let scannedKey {
+                        KeySummaryCard(scan: scannedKey) { type in
+                            self.scannedKey?.addressType = type
+                        }
+                    }
+
+                    WalletCustomizer(
+                        name: $name,
+                        accent: $accent,
+                        symbol: $symbol,
+                        goalEnabled: $goalEnabled,
+                        goalText: $goalText
+                    )
+                }
                 .padding(.horizontal, 16)
                 .padding(.top, 8)
                 .padding(.bottom, 28)
@@ -203,11 +233,24 @@ struct AddWalletFlow: View {
         isAddressFocused = false
         errorMessage = nil
         checkedBalance = nil
+        scannedKey = nil
 
         guard !candidate.isEmpty else { return }
 
+        if ExtendedPublicKey.isExtendedKeyShaped(candidate) {
+            await acceptKey(candidate)
+            return
+        }
+
         guard BitcoinAddress.isValidFormat(candidate) else {
-            reject(candidate, "That doesn’t look like a Bitcoin address.")
+            // A key that lost characters on the way fails its checksum; saying
+            // so beats calling it a bad address.
+            let keyPrefixes = ["xpub", "ypub", "zpub", "xprv", "yprv", "zprv", "tpub", "upub", "vpub"]
+            if keyPrefixes.contains(String(candidate.prefix(4))) {
+                reject(candidate, "That key looks incomplete. Try copying it again.")
+            } else {
+                reject(candidate, "That doesn’t look like a Bitcoin address or key.")
+            }
             return
         }
 
@@ -230,6 +273,65 @@ struct AddWalletFlow: View {
             checkedBalance = nil
         }
 
+        advanceToCustomize()
+    }
+
+    private func acceptKey(_ candidate: String) async {
+        let key: ExtendedPublicKey
+        do {
+            key = try ExtendedPublicKey(candidate)
+        } catch ExtendedPublicKey.ParseError.privateKey {
+            // Taken off the screen at once; nothing that can spend belongs here.
+            address = ""
+            reject("", "That’s a private key, which can spend your bitcoin. Sato only needs the public one: an xpub, ypub or zpub.")
+            return
+        } catch ExtendedPublicKey.ParseError.testnet {
+            reject(candidate, "That’s a testnet key. Sato watches real bitcoin only.")
+            return
+        } catch ExtendedPublicKey.ParseError.multisig {
+            reject(candidate, "Multisig wallets aren’t supported yet.")
+            return
+        } catch {
+            reject(candidate, "That doesn’t look like a Bitcoin address or key.")
+            return
+        }
+
+        if let owner = Wallet.owner(ofKey: key, in: allWallets) {
+            reject(candidate, "This key is already watched in “\(owner.name)”.")
+            return
+        }
+
+        isChecking = true
+        isScanningKey = true
+        checkedCount = 0
+        defer {
+            isChecking = false
+            isScanningKey = false
+        }
+
+        // An xpub with no history could be any type. Native SegWit is what
+        // today's wallets make, so it's the starting guess the picker offers.
+        let isTypeKnown = key.version != .xpub
+        var scan = ScannedKey(
+            key: key,
+            addressType: isTypeKnown ? key.version.impliedAddressType : .nativeSegwit,
+            isTypeKnown: isTypeKnown
+        )
+        do {
+            if let detected = try await AddressScanner.detectAddressType(for: key) {
+                scan.addressType = detected
+                scan.isTypeKnown = true
+            }
+            scan.found = try await AddressScanner.scan(key, as: scan.addressType, gap: AddressScanner.fullGap) { checked in
+                Task { @MainActor in checkedCount = checked }
+            }
+            scan.isComplete = true
+        } catch {
+            // As with an address, being offline is no verdict on the key: it
+            // saves, and the first refresh does the scan.
+        }
+
+        scannedKey = scan
         advanceToCustomize()
     }
 
@@ -265,14 +367,116 @@ struct AddWalletFlow: View {
         wallet.accent = accent
         wallet.goalSatoshis = goalEnabled ? Wallet.goalSatoshis(fromBTCText: goalText) : nil
 
-        let btcAddress = BitcoinAddress(address: trimmedAddress)
-        if let checkedBalance {
-            btcAddress.apply(checkedBalance)
+        if let scannedKey {
+            wallet.watch(scannedKey.key, as: scannedKey.addressType)
+            wallet.adopt(scannedKey.found, among: allWallets)
+            if scannedKey.isComplete { KeyScanLog.recordFullScan(for: scannedKey.key) }
+        } else {
+            let btcAddress = BitcoinAddress(address: trimmedAddress)
+            if let checkedBalance {
+                btcAddress.apply(checkedBalance)
+            }
+            wallet.add(btcAddress)
         }
-        wallet.add(btcAddress)
 
         modelContext.insert(wallet)
         dismiss()
+    }
+}
+
+/// What a pasted key turned up, held until the wallet is saved.
+struct ScannedKey {
+    var key: ExtendedPublicKey
+    var addressType: AddressType
+    /// False for a plain xpub with no history in any form, where the person
+    /// has to say which kind of addresses their wallet makes.
+    var isTypeKnown: Bool
+    var found: [AddressScanner.Found] = []
+    /// False when the scan didn't finish, so the first refresh runs it in full.
+    var isComplete = false
+
+    var balance: AddressBalance {
+        found.reduce(.zero) { running, item in
+            AddressBalance(
+                confirmedSatoshis: running.confirmedSatoshis + item.summary.balance.confirmedSatoshis,
+                pendingSatoshis: running.pendingSatoshis + item.summary.balance.pendingSatoshis
+            )
+        }
+    }
+}
+
+/// The key's findings above the customizer, in the same card shape.
+private struct KeySummaryCard: View {
+    let scan: ScannedKey
+    let onChooseType: (AddressType) -> Void
+
+    @Environment(PortfolioViewModel.self) private var viewModel
+
+    private var findings: String {
+        guard scan.isComplete else { return "Addresses will be found on the next refresh" }
+        switch scan.found.count {
+        case 0: return "No used addresses yet"
+        case 1: return "1 used address · \(viewModel.formattedBTC(scan.balance.totalBTC))"
+        case let count: return "\(count) used addresses · \(viewModel.formattedBTC(scan.balance.totalBTC))"
+        }
+    }
+
+    var body: some View {
+        VStack(spacing: 0) {
+            HStack(spacing: 14) {
+                Circle()
+                    .fill(.cardBackground)
+                    .frame(width: 44, height: 44)
+                    .overlay {
+                        Image(systemName: "key.horizontal")
+                            .font(.system(size: 17, weight: .semibold))
+                            .foregroundStyle(.label)
+                    }
+                    .accessibilityHidden(true)
+
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(scan.isTypeKnown ? "\(scan.addressType.displayName) key" : "Extended public key")
+                        .font(.system(size: 17, weight: .semibold))
+                        .foregroundStyle(.label)
+
+                    Text(findings)
+                        .font(.system(size: 14))
+                        .foregroundStyle(.secondaryLabel)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+
+                Spacer(minLength: 0)
+            }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 12)
+            .accessibilityElement(children: .combine)
+
+            if !scan.isTypeKnown {
+                HStack {
+                    Text("Address type")
+                        .font(.system(size: 15))
+                        .foregroundStyle(.secondaryLabel)
+
+                    Spacer()
+
+                    Picker("Address type", selection: Binding(get: { scan.addressType }, set: onChooseType)) {
+                        ForEach(AddressType.allCases, id: \.self) { type in
+                            Text(type.displayName).tag(type)
+                        }
+                    }
+                    .pickerStyle(.menu)
+                    .labelsHidden()
+                    .tint(.brand)
+                }
+                .padding(.leading, 16)
+                .padding(.trailing, 8)
+                .padding(.bottom, 10)
+            }
+        }
+        .background(
+            RoundedRectangle(cornerRadius: 32, style: .continuous)
+                .fill(.groupedBackground)
+        )
     }
 }
 

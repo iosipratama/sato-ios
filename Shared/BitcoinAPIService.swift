@@ -43,6 +43,9 @@ nonisolated struct EsploraAddressResponse: Decodable, Sendable {
     struct Stats: Decodable, Sendable {
         let funded_txo_sum: Int64
         let spent_txo_sum: Int64
+        /// Optional so a mirror that leaves it out still decodes; treated as
+        /// zero, which only costs a used address being found a scan later.
+        let tx_count: Int?
 
         /// Funded minus spent. Negative in mempool_stats when a spend is pending.
         var delta: Int64 { funded_txo_sum - spent_txo_sum }
@@ -102,6 +105,13 @@ nonisolated struct EsploraTransaction: Decodable, Sendable {
     }
 }
 
+nonisolated struct AddressSummary: Sendable, Equatable {
+    var balance: AddressBalance
+    var transactionCount: Int
+
+    var isUsed: Bool { transactionCount > 0 }
+}
+
 actor BitcoinAPIService {
     static let shared = BitcoinAPIService()
 
@@ -147,14 +157,23 @@ actor BitcoinAPIService {
     }
 
     func fetchBalance(for address: String) async throws -> AddressBalance {
+        try await fetchSummary(for: address).balance
+    }
+
+    /// The balance, and whether the address has ever been used — which is what
+    /// tells a key scan where a wallet's addresses stop.
+    func fetchSummary(for address: String) async throws -> AddressSummary {
         try await hedged { endpoint, session in
             let data = try await Self.get("\(endpoint)/address/\(try Self.encoded(address))", session: session)
             guard let decoded = try? JSONDecoder().decode(EsploraAddressResponse.self, from: data) else {
                 throw APIError.decodingError
             }
-            return AddressBalance(
-                confirmedSatoshis: decoded.chain_stats.delta,
-                pendingSatoshis: decoded.mempool_stats.delta
+            return AddressSummary(
+                balance: AddressBalance(
+                    confirmedSatoshis: decoded.chain_stats.delta,
+                    pendingSatoshis: decoded.mempool_stats.delta
+                ),
+                transactionCount: (decoded.chain_stats.tx_count ?? 0) + (decoded.mempool_stats.tx_count ?? 0)
             )
         }
     }
@@ -169,6 +188,28 @@ actor BitcoinAPIService {
                 throw APIError.decodingError
             }
             return decoded
+        }
+    }
+
+    /// A few tries, a second more apart each time. On networks that block the
+    /// main explorer the fallback can take most of the request timeout to
+    /// answer, and one slow reply shouldn't sink a scan or a history that is
+    /// otherwise going fine. An address the explorer rejects is final.
+    nonisolated static func retrying<Value: Sendable>(
+        attempts: Int = 3,
+        _ fetch: @Sendable () async throws -> Value
+    ) async throws -> Value {
+        var attempt = 1
+        while true {
+            do {
+                return try await fetch()
+            } catch APIError.invalidAddress {
+                throw APIError.invalidAddress
+            } catch {
+                guard attempt < attempts else { throw error }
+                try await Task.sleep(for: .seconds(attempt))
+                attempt += 1
+            }
         }
     }
 

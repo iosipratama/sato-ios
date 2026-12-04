@@ -18,6 +18,11 @@ final class BitcoinAddress {
 
     var wallet: Wallet?
 
+    /// Where the address sits below the wallet's extended key: chain 0 for
+    /// receiving, 1 for change. Both nil for an address added by hand.
+    var derivationChain: Int?
+    var derivationIndex: Int?
+
     init(address: String) {
         self.address = address
         self.balanceSatoshis = 0
@@ -31,6 +36,16 @@ final class BitcoinAddress {
     }
 
     var totalSatoshis: Int64 { balance.totalSatoshis }
+
+    var isDerived: Bool { derivationIndex != nil }
+
+    /// A key's address that has been used and emptied. Most of a long-held
+    /// wallet's addresses end up like this; they stay tracked, so a coin that
+    /// lands on one again is still counted, but they are checked daily rather
+    /// than on every refresh and kept off the screen.
+    var isSpentDerived: Bool {
+        isDerived && lastUpdated != nil && totalSatoshis == 0 && pendingSatoshis == 0
+    }
 
     var balanceBTC: Double {
         Double(balanceSatoshis) / .satoshisPerBTC

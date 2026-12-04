@@ -102,7 +102,11 @@ final class ActivityStore {
             let slice = addresses[batch..<min(batch + maxConcurrentFetches, addresses.count)]
             try await withThrowingTaskGroup(of: [EsploraTransaction].self) { group in
                 for address in slice {
-                    group.addTask { try await BitcoinAPIService.shared.fetchTransactions(for: address) }
+                    group.addTask {
+                        try await BitcoinAPIService.retrying {
+                            try await BitcoinAPIService.shared.fetchTransactions(for: address)
+                        }
+                    }
                 }
                 for try await page in group {
                     for transaction in page { transactions[transaction.txid] = transaction }
