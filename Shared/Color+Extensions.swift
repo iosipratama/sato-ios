@@ -140,6 +140,10 @@ extension ShapeStyle where Self == Color {
     /// Errors, and amounts moving the wrong way.
     static var negative: Color { Palette.negative }
 
+    /// Destructive actions. The system red, so an icon matches the label iOS
+    /// draws beside it in a menu, whatever tint the menu carries.
+    static var destructive: Color { Color(uiColor: .systemRed) }
+
     /// The word "bitcoin" wherever it appears in running copy.
     static var bitcoinWord: Color { Palette.bitcoinWord }
 
