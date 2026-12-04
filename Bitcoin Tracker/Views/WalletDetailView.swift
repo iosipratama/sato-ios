@@ -3,12 +3,18 @@ import SwiftData
 
 struct WalletDetailView: View {
     @Bindable var wallet: Wallet
+    /// Removes the wallet once confirmed here. Home does the removing, since
+    /// it owns the selection that has to clear first.
+    var onDelete: () -> Void = {}
     @Environment(\.modelContext) private var modelContext
     @Environment(PortfolioViewModel.self) private var viewModel
     @Environment(ActivityStore.self) private var activity
 
     @State private var showAddAddress = false
     @State private var showCustomize = false
+    /// Asked here rather than on Home: on iPhone the wallet list is out of
+    /// view while this screen is open, and an alert it owns never appears.
+    @State private var confirmsDelete = false
 
     /// The glow's frame is twice this, so the falloff reaches clear exactly at
     /// the edges. A radius larger than the frame's half-height leaves the
@@ -43,6 +49,11 @@ struct WalletDetailView: View {
                 Menu {
                     Button("Add Address", systemImage: "plus") { showAddAddress = true }
                     Button("Customize", systemImage: "paintbrush") { showCustomize = true }
+
+                    Divider()
+
+                    Button("Delete", systemImage: "trash", role: .destructive) { confirmsDelete = true }
+                        .tint(.destructive)
                 } label: {
                     // Without this the item reserves width for the title it
                     // never draws, which nudges the centred nav title off-axis.
@@ -61,6 +72,12 @@ struct WalletDetailView: View {
         }
         .sheet(isPresented: $showCustomize) {
             EditWalletView(wallet: wallet)
+        }
+        .alert("Remove \(wallet.name)?", isPresented: $confirmsDelete) {
+            Button("Remove", role: .destructive, action: onDelete)
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text(Wallet.removalNote)
         }
     }
 

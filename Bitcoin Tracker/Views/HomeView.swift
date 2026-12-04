@@ -184,21 +184,27 @@ struct HomeView: View {
             set: { if !$0 { walletToDelete = nil } }
         )) {
             Button("Remove", role: .destructive) {
-                if let wallet = walletToDelete {
-                    // Cleared first so the detail column never draws a
-                    // wallet that's already gone.
-                    if selectedWallet == wallet { selectedWallet = nil }
-                    modelContext.delete(wallet)
-                }
+                if let wallet = walletToDelete { delete(wallet) }
                 walletToDelete = nil
             }
             Button("Cancel", role: .cancel) {
                 walletToDelete = nil
             }
         } message: {
-            Text("This removes the wallet from your tracker. Your bitcoin on-chain is not affected.")
+            Text(Wallet.removalNote)
         }
         .onChange(of: showsColumns) { selectFirstWalletIfShowingColumns() }
+    }
+
+    private func delete(_ wallet: Wallet) {
+        // Cleared first so the detail column never draws a wallet that's
+        // already gone, and on iPhone the list comes back rather than an
+        // empty page.
+        if selectedWallet == wallet {
+            selectedWallet = nil
+            compactColumn = .sidebar
+        }
+        modelContext.delete(wallet)
     }
 
     /// With two columns there is always room for a wallet, and an empty right
@@ -206,8 +212,10 @@ struct HomeView: View {
     @ViewBuilder
     private var detail: some View {
         if let selectedWallet {
-            WalletDetailView(wallet: selectedWallet)
-                .id(selectedWallet.persistentModelID)
+            WalletDetailView(wallet: selectedWallet) {
+                delete(selectedWallet)
+            }
+            .id(selectedWallet.persistentModelID)
         } else {
             Text(wallets.isEmpty ? "" : "Select a wallet")
                 .font(.system(size: 17, weight: .semibold))

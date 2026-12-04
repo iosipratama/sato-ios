@@ -45,6 +45,9 @@ final class Wallet {
         set { accentName = newValue.rawValue }
     }
 
+    /// What both delete confirmations say, so they can't drift apart.
+    static let removalNote = "This removes the wallet from your tracker. Your bitcoin on-chain is not affected."
+
     init(name: String) {
         self.name = name
         self.addresses = []
