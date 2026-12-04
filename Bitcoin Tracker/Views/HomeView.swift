@@ -47,7 +47,7 @@ struct HomeView: View {
     /// The oldest successful fetch across the portfolio — the honest answer to
     /// "how current is this number?"
     private var oldestUpdate: Date? {
-        wallets.flatMap(\.addressList).compactMap(\.lastUpdated).min()
+        wallets.compactMap(\.lastUpdated).min()
     }
 
     /// Read from the window, not from inside a column: the sidebar reports
@@ -204,6 +204,9 @@ struct HomeView: View {
             selectedWallet = nil
             compactColumn = .sidebar
         }
+        // Deleting a wallet stops its key too: watching it again later must
+        // start with a full scan, not this device's memory of the last one.
+        if let key = wallet.parsedKey { KeyScanLog.forget(key) }
         modelContext.delete(wallet)
     }
 

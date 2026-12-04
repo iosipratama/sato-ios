@@ -40,10 +40,15 @@ final class ActivityStore {
 
     /// Keyed by the address set rather than the wallet, so adding or removing an
     /// address starts a fresh history instead of showing one that no longer
-    /// adds up.
+    /// adds up. Built from the addresses whose history is fetched, which stays
+    /// short even for a key with hundreds of spent ones.
     static func key(for wallet: Wallet) -> String {
-        wallet.addressList.map(\.address).sorted().joined(separator: ",")
+        wallet.activitySources.map(\.address).sorted().joined(separator: ",")
     }
+
+    /// Address sets change as keys find new addresses, and each change leaves
+    /// an entry nothing will ask for again.
+    private static let maxEntries = 30
 
     func entry(for wallet: Wallet) -> Entry? { entries[Self.key(for: wallet)] }
     func isLoading(_ wallet: Wallet) -> Bool { loadingKeys.contains(Self.key(for: wallet)) }
@@ -52,6 +57,7 @@ final class ActivityStore {
     func refresh(_ wallet: Wallet, force: Bool = false) async {
         let key = Self.key(for: wallet)
         let addresses = wallet.addressList.map(\.address)
+        let sources = wallet.activitySources.map(\.address)
         let balance = wallet.totalSatoshis
 
         guard !addresses.isEmpty, !loadingKeys.contains(key) else { return }
@@ -69,7 +75,7 @@ final class ActivityStore {
         defer { loadingKeys.remove(key) }
 
         do {
-            let items = try await Self.fetch(addresses)
+            let items = try await Self.fetch(sources, owned: addresses)
             failedKeys.remove(key)
             entries[key] = Entry(items: items, updated: .now, balanceSatoshis: balance)
             save()
@@ -95,14 +101,18 @@ final class ActivityStore {
     }
     #endif
 
-    private nonisolated static func fetch(_ addresses: [String]) async throws -> [ActivityItem] {
+    private nonisolated static func fetch(_ addresses: [String], owned: [String]) async throws -> [ActivityItem] {
         var transactions: [String: EsploraTransaction] = [:]
 
         for batch in stride(from: 0, to: addresses.count, by: maxConcurrentFetches) {
             let slice = addresses[batch..<min(batch + maxConcurrentFetches, addresses.count)]
             try await withThrowingTaskGroup(of: [EsploraTransaction].self) { group in
                 for address in slice {
-                    group.addTask { try await BitcoinAPIService.shared.fetchTransactions(for: address) }
+                    group.addTask {
+                        try await BitcoinAPIService.retrying {
+                            try await BitcoinAPIService.shared.fetchTransactions(for: address)
+                        }
+                    }
                 }
                 for try await page in group {
                     for transaction in page { transactions[transaction.txid] = transaction }
@@ -110,7 +120,7 @@ final class ActivityStore {
             }
         }
 
-        let owned = Set(addresses)
+        let owned = Set(owned)
         let items = transactions.values.compactMap { transaction -> ActivityItem? in
             let net = transaction.netSatoshis(for: owned)
             guard net != 0 else { return nil }
@@ -126,6 +136,10 @@ final class ActivityStore {
     }
 
     private func save() {
+        if entries.count > Self.maxEntries {
+            let keep = entries.sorted { $0.value.updated > $1.value.updated }.prefix(Self.maxEntries)
+            entries = Dictionary(uniqueKeysWithValues: keep.map { ($0.key, $0.value) })
+        }
         guard let data = try? JSONEncoder().encode(entries) else { return }
         try? data.write(to: fileURL, options: [.atomic, .completeFileProtection])
     }

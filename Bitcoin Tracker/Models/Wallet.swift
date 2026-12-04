@@ -35,6 +35,13 @@ final class Wallet {
     /// and never changed afterwards.
     var widgetID: UUID?
 
+    /// The extended public key (xpub, ypub or zpub) this wallet watches, if
+    /// any. The addresses found below it live in `addresses` beside any added
+    /// by hand, so every total and list reads them without knowing the
+    /// difference.
+    var extendedKey: String?
+    private var addressTypeName: String?
+
     var symbol: WalletSymbol {
         get { symbolName.flatMap(WalletSymbol.init(rawValue:)) ?? Self.defaultSymbol(for: name) }
         set { symbolName = newValue.rawValue }
@@ -72,6 +79,171 @@ final class Wallet {
     var totalSatoshis: Int64 { balance.totalSatoshis }
 
     var totalBTC: Double { balance.totalBTC }
+}
+
+// MARK: - Extended key
+
+extension Wallet {
+    var keyAddressType: AddressType? {
+        get { addressTypeName.flatMap(AddressType.init(rawValue:)) }
+        set { addressTypeName = newValue?.rawValue }
+    }
+
+    /// Parsed on demand: the key's string is what syncs, and parsing costs a
+    /// square root, so this is for scans rather than for view bodies.
+    var parsedKey: ExtendedPublicKey? {
+        extendedKey.flatMap { try? ExtendedPublicKey($0) }
+    }
+
+    var hasExtendedKey: Bool { extendedKey != nil }
+
+    var derivedAddresses: [BitcoinAddress] { addressList.filter(\.isDerived) }
+
+    /// Everything but a key's spent addresses: what the wallet's list shows,
+    /// what the widget refetches, and what the "Updated" stamp is read from.
+    var liveAddresses: [BitcoinAddress] { addressList.filter { !$0.isSpentDerived } }
+
+    /// When the wallet's figures were last current. Read from the live
+    /// addresses, but a key whose addresses are all spent still has a time:
+    /// the last check of those.
+    var lastUpdated: Date? {
+        liveAddresses.isEmpty
+            ? addressList.compactMap(\.lastUpdated).max()
+            : liveAddresses.compactMap(\.lastUpdated).min()
+    }
+
+    /// Whose transaction histories Recent Activity fetches. A key's spent
+    /// addresses are left out, all but the newest few on each chain, since a
+    /// long-held wallet can have hundreds and the explorers throttle. Netting
+    /// still counts every address as the wallet's own.
+    var activitySources: [BitcoinAddress] {
+        let recentSpent = Dictionary(grouping: addressList.filter(\.isSpentDerived)) { $0.derivationChain ?? 0 }
+            .values
+            .flatMap { $0.sorted { ($0.derivationIndex ?? 0) > ($1.derivationIndex ?? 0) }.prefix(Self.recentSpentPerChain) }
+        return liveAddresses + recentSpent
+    }
+
+    private static let recentSpentPerChain = 5
+
+    var spentDerivedCount: Int { addressList.count(where: \.isSpentDerived) }
+
+    /// The first index past the last used address on a chain, where the next
+    /// scan starts. Includes used addresses this wallet skipped because
+    /// another wallet tracks them, or every scan would retread them.
+    func nextIndex(on chain: AddressScanner.Chain, key: ExtendedPublicKey) -> Int {
+        let used = derivedAddresses
+            .filter { $0.derivationChain == chain.rawValue }
+            .compactMap(\.derivationIndex)
+        let skipped = KeyScanLog.highestSkippedIndex(for: key, on: chain) ?? -1
+        return max(used.max() ?? -1, skipped) + 1
+    }
+
+    func watch(_ key: ExtendedPublicKey, as type: AddressType) {
+        extendedKey = key.serialized
+        keyAddressType = type
+    }
+
+    /// True while this wallet still exists and watches exactly this key as
+    /// this type. A scan rechecks it after its long wait, since the key may
+    /// have been stopped, changed or the wallet deleted in the meantime.
+    func isWatching(_ key: ExtendedPublicKey, as type: AddressType) -> Bool {
+        modelContext != nil && !isDeleted && extendedKey == key.serialized && keyAddressType == type
+    }
+
+    /// Indices below the last used address on a chain that aren't among the
+    /// key's addresses here: never used when last looked at, or tracked
+    /// elsewhere. The daily scan looks at them again.
+    func holes(on chain: AddressScanner.Chain, key: ExtendedPublicKey) -> [Int] {
+        let known = Set(
+            derivedAddresses
+                .filter { $0.derivationChain == chain.rawValue }
+                .compactMap(\.derivationIndex)
+        )
+        return (0..<nextIndex(on: chain, key: key)).filter { !known.contains($0) }
+    }
+
+    /// Adds what a scan found. An address already tracked by hand, here or in
+    /// another wallet, stays as it is: the same address twice would be
+    /// counted twice, and one added by hand stays the person's to remove.
+    func adopt(_ found: [AddressScanner.Found], key: ExtendedPublicKey, among wallets: [Wallet]) {
+        var own: [String: BitcoinAddress] = [:]
+        for address in addressList { own[address.address.lowercased()] = address }
+        let elsewhere = Set(
+            wallets.filter { $0.persistentModelID != persistentModelID }
+                .flatMap(\.addressList)
+                .map { $0.address.lowercased() }
+        )
+
+        var added: [BitcoinAddress] = []
+        for item in found {
+            let id = item.address.lowercased()
+            if let existing = own[id] {
+                if existing.isDerived {
+                    existing.apply(item.summary.balance)
+                } else {
+                    KeyScanLog.recordSkipped(index: item.index, for: key, on: item.chain)
+                }
+            } else if elsewhere.contains(id) {
+                KeyScanLog.recordSkipped(index: item.index, for: key, on: item.chain)
+            } else {
+                let address = BitcoinAddress(address: item.address)
+                address.derivationChain = item.chain.rawValue
+                address.derivationIndex = item.index
+                address.apply(item.summary.balance)
+                added.append(address)
+                own[id] = address
+            }
+        }
+        // One assignment, not one per address: each reassignment is diffed by
+        // SwiftData and mirrored to CloudKit.
+        if !added.isEmpty { addresses = addressList + added }
+    }
+
+    /// Two devices scanning before they've synced can each add the same
+    /// address. A copy added by hand wins, then the earliest (one from before
+    /// `addedAt` existed counts as earliest), so both devices delete the same
+    /// copy and never both.
+    func removeDuplicateAddresses() {
+        let groups = Dictionary(grouping: addressList) { $0.address.lowercased() }
+        for copies in groups.values where copies.count > 1 {
+            let ordered = copies.sorted { lhs, rhs in
+                if lhs.isDerived != rhs.isDerived { return !lhs.isDerived }
+                return (lhs.addedAt ?? .distantPast) < (rhs.addedAt ?? .distantPast)
+            }
+            for extra in ordered.dropFirst() {
+                addresses?.removeAll { $0.persistentModelID == extra.persistentModelID }
+                extra.modelContext?.delete(extra)
+            }
+        }
+    }
+
+    /// Forgets the key and every address found through it. Addresses added by
+    /// hand stay.
+    func stopWatchingKey() {
+        if let key = parsedKey { KeyScanLog.forget(key) }
+        for address in derivedAddresses {
+            addresses?.removeAll { $0.persistentModelID == address.persistentModelID }
+            address.modelContext?.delete(address)
+        }
+        extendedKey = nil
+        keyAddressType = nil
+    }
+
+    /// Takes on a pasted key and what its scan found. Both paste screens
+    /// save through here, so they can't drift apart.
+    func watch(_ scan: ScannedKey, among wallets: [Wallet]) {
+        watch(scan.key, as: scan.addressType)
+        adopt(scan.found, key: scan.key, among: wallets)
+        if scan.isComplete { KeyScanLog.recordFullScan(for: scan.key) }
+    }
+
+    /// The wallet already watching this key, in any of its prefixes.
+    static func owner(ofKey key: ExtendedPublicKey, in wallets: [Wallet]) -> Wallet? {
+        wallets.first { wallet in
+            guard let other = wallet.parsedKey else { return false }
+            return other.publicKey == key.publicKey && other.chainCode == key.chainCode
+        }
+    }
 }
 
 // MARK: - Goal
@@ -132,11 +304,11 @@ extension Wallet {
             name: name,
             symbol: symbol,
             accent: accent,
-            addresses: addressList.map(\.address),
+            addresses: liveAddresses.map(\.address),
             balanceSatoshis: balance.confirmedSatoshis,
             pendingSatoshis: balance.pendingSatoshis,
             goalSatoshis: goalSatoshis,
-            lastUpdated: addressList.compactMap(\.lastUpdated).min()
+            lastUpdated: lastUpdated
         )
     }
 }

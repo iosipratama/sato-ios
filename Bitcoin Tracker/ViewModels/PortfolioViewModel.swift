@@ -213,7 +213,18 @@ final class PortfolioViewModel {
 
         await refreshPrices()
 
-        let addresses = wallets.flatMap(\.addressList)
+        // Started once balances are in, so its requests don't share the
+        // explorer's patience with them, and not awaited, like the retry
+        // below: a key's scan can run to dozens of requests, and
+        // pull-to-refresh would hold its spinner for all of them. What it
+        // finds arrives with its balance already applied.
+        defer {
+            if !isDiscovering, wallets.contains(where: \.hasExtendedKey) {
+                Task { [weak self] in await self?.discoverAddresses(in: wallets) }
+            }
+        }
+
+        let addresses = wallets.flatMap(\.addressList).filter(Self.isDue)
         guard !addresses.isEmpty else {
             lastRefreshFailed = false
             return
@@ -230,6 +241,70 @@ final class PortfolioViewModel {
         Task { [weak self] in
             try? await Task.sleep(for: Self.retryDelay)
             await self?.retryQuietly(stillFailing)
+        }
+    }
+
+    // MARK: - Extended keys
+
+    /// How long a key's spent addresses, and the full twenty-address lookahead,
+    /// go between checks.
+    private static let fullScanInterval: TimeInterval = 24 * 60 * 60
+
+    private static func isDue(_ address: BitcoinAddress) -> Bool {
+        guard address.isSpentDerived, let updated = address.lastUpdated else { return true }
+        return updated.addingTimeInterval(fullScanInterval) < .now
+    }
+
+    private var isDiscovering = false
+
+    /// Looks past each key's last used address for new ones. Quiet on failure:
+    /// the addresses already found still refresh, and the next pull tries again.
+    private func discoverAddresses(in wallets: [Wallet]) async {
+        guard !isDiscovering else { return }
+        isDiscovering = true
+        defer { isDiscovering = false }
+
+        for wallet in wallets where !wallet.isDeleted && wallet.hasExtendedKey {
+            wallet.removeDuplicateAddresses()
+
+            guard let key = wallet.parsedKey, var type = wallet.keyAddressType else { continue }
+            let isFullScan = KeyScanLog.isFullScanDue(for: key, interval: Self.fullScanInterval)
+
+            do {
+                // A plain xpub saved before anything was found may carry a
+                // guessed type. Once history appears in some form, that wins.
+                if isFullScan, key.version == .xpub, wallet.derivedAddresses.isEmpty,
+                   let detected = try await AddressScanner.detectAddressType(for: key),
+                   detected != type, wallet.isWatching(key, as: type) {
+                    wallet.keyAddressType = detected
+                    type = detected
+                }
+
+                var found = try await AddressScanner.scan(
+                    key,
+                    as: type,
+                    receiveFrom: wallet.nextIndex(on: .receive, key: key),
+                    changeFrom: wallet.nextIndex(on: .change, key: key),
+                    gap: isFullScan ? AddressScanner.fullGap : AddressScanner.routineGap
+                )
+                if isFullScan {
+                    for chain in AddressScanner.Chain.allCases {
+                        found += try await AddressScanner.check(
+                            key, as: type, chain: chain, indices: wallet.holes(on: chain, key: key)
+                        )
+                    }
+                }
+
+                // The scan took a while; the key may have been stopped or the
+                // wallet deleted since it began, and other wallets may have
+                // gained addresses that mustn't be counted twice.
+                guard wallet.isWatching(key, as: type) else { continue }
+                let current = (try? wallet.modelContext?.fetch(FetchDescriptor<Wallet>())) ?? wallets
+                wallet.adopt(found, key: key, among: current)
+                if isFullScan { KeyScanLog.recordFullScan(for: key) }
+            } catch {
+                continue
+            }
         }
     }
 

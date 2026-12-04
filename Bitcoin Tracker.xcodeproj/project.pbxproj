@@ -20,7 +20,22 @@
 		};
 /* End PBXContainerItemProxy section */
 
+/* Begin PBXCopyFilesBuildPhase section */
+		4EC1FA292F484800002D5D0D /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				4EC1FA2A2F484800002D5D0D /* Sato Widgets.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
+
 /* Begin PBXFileReference section */
+		4E8B37FD30C2B501002B636B /* SatoTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = SatoTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		4EC1F98B2F484800002D5D0D /* Bitcoin Tracker.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "Bitcoin Tracker.app"; sourceTree = BUILT_PRODUCTS_DIR; };
 		4EC1FA212F484800002D5D0D /* Sato Widgets.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = "Sato Widgets.appex"; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
@@ -36,6 +51,16 @@
 /* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
+		4E856E6830C2B4F200790968 /* Derivation */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = Derivation;
+			sourceTree = "<group>";
+		};
+		4E9B5C7D30C2B51200B7D56A /* SatoTests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = SatoTests;
+			sourceTree = "<group>";
+		};
 		4EC1F98D2F484800002D5D0D /* Bitcoin Tracker */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			path = "Bitcoin Tracker";
@@ -71,6 +96,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		4EC6C5EA30C2B50800CE7781 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -81,6 +113,8 @@
 				4EC1FA102F484800002D5D0D /* Shared */,
 				4EC1FA222F484800002D5D0D /* Sato Widgets */,
 				4EC1F98C2F484800002D5D0D /* Products */,
+				4E856E6830C2B4F200790968 /* Derivation */,
+				4E9B5C7D30C2B51200B7D56A /* SatoTests */,
 			);
 			sourceTree = "<group>";
 		};
@@ -89,6 +123,7 @@
 			children = (
 				4EC1F98B2F484800002D5D0D /* Bitcoin Tracker.app */,
 				4EC1FA212F484800002D5D0D /* Sato Widgets.appex */,
+				4E8B37FD30C2B501002B636B /* SatoTests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -96,6 +131,29 @@
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
+		4E8B37FC30C2B501002B636B /* SatoTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 4E8B380030C2B501002B636B /* Build configuration list for PBXNativeTarget "SatoTests" */;
+			buildPhases = (
+				4E3F316330C2B50500438C2F /* Sources */,
+				4EC6C5EA30C2B50800CE7781 /* Frameworks */,
+				4E0DD09D30C2B50F00170579 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				4E856E6830C2B4F200790968 /* Derivation */,
+				4E9B5C7D30C2B51200B7D56A /* SatoTests */,
+			);
+			name = SatoTests;
+			packageProductDependencies = (
+			);
+			productName = SatoTests;
+			productReference = 4E8B37FD30C2B501002B636B /* SatoTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
 		4EC1F98A2F484800002D5D0D /* Bitcoin Tracker */ = {
 			isa = PBXNativeTarget;
 			buildConfigurationList = 4EC1F9962F484801002D5D0D /* Build configuration list for PBXNativeTarget "Bitcoin Tracker" */;
@@ -111,6 +169,7 @@
 				4EC1FA2B2F484800002D5D0D /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
+				4E856E6830C2B4F200790968 /* Derivation */,
 				4EC1F98D2F484800002D5D0D /* Bitcoin Tracker */,
 				4EC1FA102F484800002D5D0D /* Shared */,
 			);
@@ -134,8 +193,8 @@
 			dependencies = (
 			);
 			fileSystemSynchronizedGroups = (
-				4EC1FA222F484800002D5D0D /* Sato Widgets */,
 				4EC1FA102F484800002D5D0D /* Shared */,
+				4EC1FA222F484800002D5D0D /* Sato Widgets */,
 			);
 			name = "Sato Widgets";
 			packageProductDependencies = (
@@ -178,11 +237,19 @@
 			targets = (
 				4EC1F98A2F484800002D5D0D /* Bitcoin Tracker */,
 				4EC1FA202F484800002D5D0D /* Sato Widgets */,
+				4E8B37FC30C2B501002B636B /* SatoTests */,
 			);
 		};
 /* End PBXProject section */
 
 /* Begin PBXResourcesBuildPhase section */
+		4E0DD09D30C2B50F00170579 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		4EC1F9892F484800002D5D0D /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -199,29 +266,14 @@
 		};
 /* End PBXResourcesBuildPhase section */
 
-/* Begin PBXCopyFilesBuildPhase section */
-		4EC1FA292F484800002D5D0D /* Embed Foundation Extensions */ = {
-			isa = PBXCopyFilesBuildPhase;
+/* Begin PBXSourcesBuildPhase section */
+		4E3F316330C2B50500438C2F /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
-			dstPath = "";
-			dstSubfolderSpec = 13;
 			files = (
-				4EC1FA2A2F484800002D5D0D /* Sato Widgets.appex in Embed Foundation Extensions */,
 			);
-			name = "Embed Foundation Extensions";
 			runOnlyForDeploymentPostprocessing = 0;
 		};
-/* End PBXCopyFilesBuildPhase section */
-
-/* Begin PBXTargetDependency section */
-		4EC1FA2B2F484800002D5D0D /* PBXTargetDependency */ = {
-			isa = PBXTargetDependency;
-			target = 4EC1FA202F484800002D5D0D /* Sato Widgets */;
-			targetProxy = 4EC1FA2C2F484800002D5D0D /* PBXContainerItemProxy */;
-		};
-/* End PBXTargetDependency section */
-
-/* Begin PBXSourcesBuildPhase section */
 		4EC1F9872F484800002D5D0D /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -238,7 +290,49 @@
 		};
 /* End PBXSourcesBuildPhase section */
 
+/* Begin PBXTargetDependency section */
+		4EC1FA2B2F484800002D5D0D /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 4EC1FA202F484800002D5D0D /* Sato Widgets */;
+			targetProxy = 4EC1FA2C2F484800002D5D0D /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
 /* Begin XCBuildConfiguration section */
+		4E8B37FE30C2B501002B636B /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = 37QG5KMDZA;
+				GENERATE_INFOPLIST_FILE = YES;
+				MACOSX_DEPLOYMENT_TARGET = 15.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.iosipratama.BitcoinTracker.SatoTests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = auto;
+				SUPPORTED_PLATFORMS = "macosx iphoneos iphonesimulator";
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		4E8B37FF30C2B501002B636B /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = 37QG5KMDZA;
+				GENERATE_INFOPLIST_FILE = YES;
+				MACOSX_DEPLOYMENT_TARGET = 15.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.iosipratama.BitcoinTracker.SatoTests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = auto;
+				SUPPORTED_PLATFORMS = "macosx iphoneos iphonesimulator";
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
 		4EC1F9942F484801002D5D0D /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -369,7 +463,7 @@
 				DEVELOPMENT_TEAM = 37QG5KMDZA;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_FILE = "Info.plist";
+				INFOPLIST_FILE = Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = Sato;
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
@@ -402,12 +496,11 @@
 				CODE_SIGN_ENTITLEMENTS = "Bitcoin Tracker.entitlements";
 				CODE_SIGN_IDENTITY = "iPhone Distribution";
 				CODE_SIGN_STYLE = Manual;
-				PROVISIONING_PROFILE_SPECIFIER = "IOS_APP_STORE-20260914";
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = 37QG5KMDZA;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_FILE = "Info.plist";
+				INFOPLIST_FILE = Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = Sato;
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
@@ -422,6 +515,7 @@
 				MARKETING_VERSION = 1.3;
 				PRODUCT_BUNDLE_IDENTIFIER = com.iosipratama.BitcoinTracker;
 				PRODUCT_NAME = "$(TARGET_NAME)";
+				PROVISIONING_PROFILE_SPECIFIER = "IOS_APP_STORE-20260914";
 				STRING_CATALOG_GENERATE_SYMBOLS = YES;
 				SWIFT_APPROACHABLE_CONCURRENCY = YES;
 				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
@@ -497,6 +591,15 @@
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
+		4E8B380030C2B501002B636B /* Build configuration list for PBXNativeTarget "SatoTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				4E8B37FE30C2B501002B636B /* Debug */,
+				4E8B37FF30C2B501002B636B /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
 		4EC1F9862F484800002D5D0D /* Build configuration list for PBXProject "Bitcoin Tracker" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (

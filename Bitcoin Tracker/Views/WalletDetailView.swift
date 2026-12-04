@@ -21,9 +21,7 @@ struct WalletDetailView: View {
     /// gradient still coloured where it gets cut, which shows as a hard line.
     private let glowRadius: CGFloat = 150
 
-    private var oldestUpdate: Date? {
-        wallet.addressList.compactMap(\.lastUpdated).min()
-    }
+    private var oldestUpdate: Date? { wallet.lastUpdated }
 
     var body: some View {
         ScrollView {
@@ -232,7 +230,8 @@ struct WalletDetailView: View {
 
     @ViewBuilder
     private var addressList: some View {
-        if wallet.addressList.isEmpty {
+        let shown = wallet.liveAddresses
+        if wallet.addressList.isEmpty && !wallet.hasExtendedKey {
             VStack(spacing: 10) {
                 Text("No addresses yet")
                     .font(.system(size: 17, weight: .semibold))
@@ -247,7 +246,7 @@ struct WalletDetailView: View {
         } else {
             VStack(alignment: .leading, spacing: 10) {
                 HStack(alignment: .firstTextBaseline) {
-                    Text(wallet.addressList.count == 1 ? "Address" : "Addresses")
+                    Text(shown.count == 1 ? "Address" : "Addresses")
                         .font(.system(size: 17, weight: .semibold))
                         .foregroundStyle(.secondaryLabel)
 
@@ -260,19 +259,37 @@ struct WalletDetailView: View {
                 // Cards rather than full-bleed rows with hairlines, matching the
                 // wallet list and settings.
                 VStack(spacing: 10) {
-                    ForEach(wallet.addressList) { address in
+                    if wallet.hasExtendedKey {
+                        ExtendedKeyRow(wallet: wallet)
+                    }
+
+                    ForEach(shown) { address in
                         AddressRow(address: address, viewModel: viewModel)
                             .contextMenu {
                                 Button("Copy Address", systemImage: "doc.on.doc") {
                                     UIPasteboard.general.string = address.address
                                 }
-                                Button("Delete", systemImage: "trash", role: .destructive) {
-                                    deleteAddress(address)
+                                // A key's address would only be found again
+                                // on the next scan; the key is removed instead.
+                                if !address.isDerived {
+                                    Button("Delete", systemImage: "trash", role: .destructive) {
+                                        deleteAddress(address)
+                                    }
                                 }
                             }
                     }
                 }
                 .padding(.horizontal, 16)
+
+                if wallet.spentDerivedCount > 0 {
+                    Text(wallet.spentDerivedCount == 1
+                        ? "1 spent address hidden"
+                        : "\(wallet.spentDerivedCount) spent addresses hidden")
+                        .font(.system(size: 13))
+                        .foregroundStyle(.tertiaryLabel)
+                        .frame(maxWidth: .infinity)
+                        .padding(.top, 4)
+                }
             }
             .padding(.top, 8)
         }
@@ -281,6 +298,84 @@ struct WalletDetailView: View {
     private func deleteAddress(_ address: BitcoinAddress) {
         wallet.addresses?.removeAll { $0.id == address.id }
         modelContext.delete(address)
+    }
+}
+
+/// The wallet's extended key: what it is, and how much of it has been used.
+struct ExtendedKeyRow: View {
+    let wallet: Wallet
+
+    @State private var didCopy = false
+
+    private var detail: String {
+        let used = wallet.derivedAddresses.count
+        let type = wallet.keyAddressType?.displayName ?? "Extended key"
+        switch used {
+        case 0: return "\(type) · no used addresses yet"
+        case 1: return "\(type) · 1 used address"
+        default: return "\(type) · \(used) used addresses"
+        }
+    }
+
+    var body: some View {
+        Button(action: copy) {
+            HStack(spacing: 12) {
+                Image(systemName: "key.horizontal")
+                    .font(.system(size: 15, weight: .semibold))
+                    .foregroundStyle(.secondaryLabel)
+                    .accessibilityHidden(true)
+
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(BitcoinAddress.shortened(wallet.extendedKey ?? ""))
+                        .font(.system(size: 15, weight: .semibold))
+                        .tracking(1.5)
+                        .foregroundStyle(.label)
+                        .lineLimit(1)
+
+                    Text(detail)
+                        .font(.system(size: 13))
+                        .foregroundStyle(.tertiaryLabel)
+                }
+
+                Spacer(minLength: 8)
+
+                if didCopy {
+                    Label("Copied", systemImage: "checkmark")
+                        .labelStyle(.titleAndIcon)
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(.brand)
+                        .transition(.opacity)
+                }
+            }
+            .padding(16)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(
+                RoundedRectangle(cornerRadius: .cardInsetRadius, style: .continuous)
+                    .fill(.groupedBackground)
+            )
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .contextMenu {
+            Button("Copy Key", systemImage: "doc.on.doc", action: copy)
+            Button("Stop Watching Key", systemImage: "trash", role: .destructive) {
+                withAnimation(.smooth) { wallet.stopWatchingKey() }
+            }
+        }
+        .sensoryFeedback(.success, trigger: didCopy)
+        .task(id: didCopy) {
+            guard didCopy else { return }
+            try? await Task.sleep(for: .seconds(2))
+            withAnimation(.smooth) { didCopy = false }
+        }
+        .accessibilityLabel("Extended public key")
+        .accessibilityValue(detail)
+        .accessibilityHint("Copies the key")
+    }
+
+    private func copy() {
+        UIPasteboard.general.string = wallet.extendedKey
+        withAnimation(.snappy) { didCopy = true }
     }
 }
 

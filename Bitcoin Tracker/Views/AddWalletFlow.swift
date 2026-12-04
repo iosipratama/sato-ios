@@ -24,6 +24,11 @@ struct AddWalletFlow: View {
     @FocusState private var isAddressFocused: Bool
     @State private var pasteButtonGeneration = 0
 
+    /// Set when what was pasted is an extended key rather than an address.
+    @State private var scannedKey: ScannedKey?
+    @State private var isScanningKey = false
+    @State private var checkedCount = 0
+
     @State private var name = ""
     @State private var accent: WalletAccent = .blue
     @State private var symbol: WalletSymbol = .family
@@ -42,6 +47,16 @@ struct AddWalletFlow: View {
 
     private var trimmedAddress: String {
         address.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    /// A key is three times an address's length, so it steps down a size
+    /// further and gets more lines rather than shrinking to fit.
+    private var fieldFontSize: CGFloat {
+        switch address.count {
+        case 91...: 17
+        case 45...: 22
+        default: 26
+        }
     }
 
     /// The limit is part of `canSave` rather than a guard inside `save()`, so
@@ -107,37 +122,51 @@ struct AddWalletFlow: View {
     /// keystrokes can land in one update, for a paste.
     private var addressField: some View {
         TextField("", text: $address, prompt: addressPrompt, axis: .vertical)
-            .font(.system(size: address.count > 44 ? 22 : 26, weight: .semibold))
+            .font(.system(size: fieldFontSize, weight: .semibold))
             .foregroundStyle(Custom.labelPrimary)
             .multilineTextAlignment(.center)
-            .lineLimit(1...3)
+            .lineLimit(1...5)
             .autocorrectionDisabled()
             .textInputAutocapitalization(.never)
             .keyboardType(.asciiCapable)
             .submitLabel(.continue)
             .focused($isAddressFocused)
             .disabled(isChecking)
-            .accessibilityLabel("Bitcoin address")
+            .accessibilityLabel("Bitcoin address or extended public key")
             .onChange(of: address) { old, new in
                 // `accept` writes the field too; by the time that change lands
                 // it is either checking the address or has rejected it.
                 guard !isChecking, new != rejectedAddress else { return }
                 let submitted = new.contains(where: \.isNewline)
-                let pasted = old.isEmpty && BitcoinAddress.isValidFormat(BitcoinAddress.extracted(from: new))
-                guard submitted || pasted else { return }
+                let candidate = BitcoinAddress.extracted(from: new)
+                let pasted = old.isEmpty && BitcoinAddress.isValidFormat(candidate)
+                // A key goes straight on however it arrived: its checksum
+                // can't be met by accident mid-typing, and a private one must
+                // leave the screen at once.
+                let compact = candidate.filter { !$0.isWhitespace }
+                let isKey = ExtendedPublicKey.isExtendedKeyShaped(compact)
+                // Long enough to be a pasted private key rather than someone
+                // typing "xprv"; damaged or whole, it goes at once.
+                let isPrivate = ScannedKey.looksPrivate(compact) && compact.count >= 100
+                guard submitted || pasted || isKey || isPrivate else { return }
                 Task { await accept(new) }
             }
     }
 
     private var addressPrompt: Text {
-        Text("Paste an address to watch")
+        Text("Paste an address or xpub")
             .foregroundStyle(Custom.labelQuaternary)
+    }
+
+    private var busyTitle: String {
+        guard isScanningKey else { return "Checking" }
+        return checkedCount == 0 ? "Scanning" : "Scanning · \(checkedCount) checked"
     }
 
     @ViewBuilder
     private var pasteAction: some View {
         if isChecking {
-            CapsuleActionButton(title: "Checking", isBusy: true) {}
+            CapsuleActionButton(title: busyTitle, isBusy: true) {}
         } else {
             // PasteButton rather than a styled button over UIPasteboard: the
             // system treats it as explicit consent, so it never raises the
@@ -171,20 +200,28 @@ struct AddWalletFlow: View {
         VStack(spacing: 0) {
             SheetHeader(
                 title: "Customize",
-                subtitle: BitcoinAddress(address: trimmedAddress).shortAddress,
+                subtitle: BitcoinAddress.shortened(trimmedAddress),
                 onClose: { dismiss() },
                 onConfirm: save,
                 canConfirm: canSave
             )
 
             ScrollView {
-                WalletCustomizer(
-                    name: $name,
-                    accent: $accent,
-                    symbol: $symbol,
-                    goalEnabled: $goalEnabled,
-                    goalText: $goalText
-                )
+                VStack(spacing: 6) {
+                    if let scannedKey {
+                        KeySummaryCard(scan: scannedKey) { type in
+                            self.scannedKey?.choose(type)
+                        }
+                    }
+
+                    WalletCustomizer(
+                        name: $name,
+                        accent: $accent,
+                        symbol: $symbol,
+                        goalEnabled: $goalEnabled,
+                        goalText: $goalText
+                    )
+                }
                 .padding(.horizontal, 16)
                 .padding(.top, 8)
                 .padding(.bottom, 28)
@@ -203,11 +240,26 @@ struct AddWalletFlow: View {
         isAddressFocused = false
         errorMessage = nil
         checkedBalance = nil
+        scannedKey = nil
 
         guard !candidate.isEmpty else { return }
 
+        if ExtendedPublicKey.isExtendedKeyShaped(candidate) {
+            await acceptKey(candidate)
+            return
+        }
+
         guard BitcoinAddress.isValidFormat(candidate) else {
-            reject(candidate, "That doesn’t look like a Bitcoin address.")
+            // A key that lost characters on the way fails its checksum; saying
+            // so beats calling it a bad address.
+            if ScannedKey.looksPrivate(candidate) {
+                address = ""
+                reject("", ScannedKey.privateKeyMessage)
+            } else if ScannedKey.hasKeyPrefix(candidate) {
+                reject(candidate, ScannedKey.incompleteMessage)
+            } else {
+                reject(candidate, "That doesn’t look like a Bitcoin address or key.")
+            }
             return
         }
 
@@ -230,6 +282,42 @@ struct AddWalletFlow: View {
             checkedBalance = nil
         }
 
+        advanceToCustomize()
+    }
+
+    private func acceptKey(_ candidate: String) async {
+        let key: ExtendedPublicKey
+        do {
+            key = try ExtendedPublicKey(candidate)
+        } catch {
+            if error as? ExtendedPublicKey.ParseError == .privateKey {
+                // Taken off the screen at once; nothing that can spend belongs here.
+                address = ""
+                reject("", ScannedKey.message(for: error))
+            } else {
+                reject(candidate, ScannedKey.message(for: error))
+            }
+            return
+        }
+
+        if let owner = Wallet.owner(ofKey: key, in: allWallets) {
+            reject(candidate, "This key is already watched in “\(owner.name)”.")
+            return
+        }
+
+        isChecking = true
+        isScanningKey = true
+        checkedCount = 0
+        defer {
+            isChecking = false
+            isScanningKey = false
+        }
+
+        let scan = await ScannedKey.scan(key) { checked in
+            // Callbacks can land out of order; the count only goes up.
+            Task { @MainActor in checkedCount = max(checkedCount, checked) }
+        }
+        scannedKey = scan
         advanceToCustomize()
     }
 
@@ -265,11 +353,15 @@ struct AddWalletFlow: View {
         wallet.accent = accent
         wallet.goalSatoshis = goalEnabled ? Wallet.goalSatoshis(fromBTCText: goalText) : nil
 
-        let btcAddress = BitcoinAddress(address: trimmedAddress)
-        if let checkedBalance {
-            btcAddress.apply(checkedBalance)
+        if let scannedKey {
+            wallet.watch(scannedKey, among: allWallets)
+        } else {
+            let btcAddress = BitcoinAddress(address: trimmedAddress)
+            if let checkedBalance {
+                btcAddress.apply(checkedBalance)
+            }
+            wallet.add(btcAddress)
         }
-        wallet.add(btcAddress)
 
         modelContext.insert(wallet)
         dismiss()
