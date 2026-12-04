@@ -23,12 +23,17 @@ final class BitcoinAddress {
     var derivationChain: Int?
     var derivationIndex: Int?
 
+    /// When this copy was made. Synced, so two devices that each added the
+    /// same address agree on which copy is the original and keep that one.
+    var addedAt: Date?
+
     init(address: String) {
         self.address = address
         self.balanceSatoshis = 0
         self.pendingSatoshis = 0
         self.lastUpdated = nil
         self.fetchError = nil
+        self.addedAt = .now
     }
 
     var balance: AddressBalance {

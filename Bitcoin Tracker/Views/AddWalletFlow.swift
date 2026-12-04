@@ -203,7 +203,7 @@ struct AddWalletFlow: View {
                 VStack(spacing: 6) {
                     if let scannedKey {
                         KeySummaryCard(scan: scannedKey) { type in
-                            self.scannedKey?.addressType = type
+                            self.scannedKey?.choose(type)
                         }
                     }
 
@@ -344,7 +344,7 @@ struct AddWalletFlow: View {
 
         if let scannedKey {
             wallet.watch(scannedKey.key, as: scannedKey.addressType)
-            wallet.adopt(scannedKey.found, among: allWallets)
+            wallet.adopt(scannedKey.found, key: scannedKey.key, among: allWallets)
             if scannedKey.isComplete { KeyScanLog.recordFullScan(for: scannedKey.key) }
         } else {
             let btcAddress = BitcoinAddress(address: trimmedAddress)

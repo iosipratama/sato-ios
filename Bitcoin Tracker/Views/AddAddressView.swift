@@ -33,11 +33,10 @@ struct AddAddressView: View {
     }
 
     private var duplicateMessage: String? {
+        // Whether another wallet has the key is asked once, when it's scanned:
+        // answering here would parse every wallet's key on each redraw.
         if isKey {
-            if wallet.hasExtendedKey { return "This wallet already watches a key." }
-            guard let key = try? ExtendedPublicKey(trimmedAddress),
-                  let owner = Wallet.owner(ofKey: key, in: allWallets) else { return nil }
-            return "This key is already watched in “\(owner.name)”."
+            return wallet.hasExtendedKey ? "This wallet already watches a key." : nil
         }
         guard let owner = duplicateOwner else { return nil }
         return owner.persistentModelID == wallet.persistentModelID
@@ -144,7 +143,7 @@ struct AddAddressView: View {
 
                 if let scannedKey {
                     KeySummaryCard(scan: scannedKey) { type in
-                        self.scannedKey?.addressType = type
+                        self.scannedKey?.choose(type)
                     }
                 }
 
@@ -267,6 +266,11 @@ struct AddAddressView: View {
             return
         }
 
+        if let owner = Wallet.owner(ofKey: key, in: allWallets) {
+            validationError = "This key is already watched in “\(owner.name)”."
+            return
+        }
+
         isValidating = true
         checkedCount = 0
         let scan = await ScannedKey.scan(key) { checked in
@@ -285,7 +289,7 @@ struct AddAddressView: View {
 
         if let scannedKey {
             wallet.watch(scannedKey.key, as: scannedKey.addressType)
-            wallet.adopt(scannedKey.found, among: allWallets)
+            wallet.adopt(scannedKey.found, key: scannedKey.key, among: allWallets)
             if scannedKey.isComplete { KeyScanLog.recordFullScan(for: scannedKey.key) }
             dismiss()
             return

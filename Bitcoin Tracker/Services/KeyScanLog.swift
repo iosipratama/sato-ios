@@ -20,6 +20,29 @@ enum KeyScanLog {
         UserDefaults.standard.set(updated, forKey: defaultsKey)
     }
 
+    /// The highest used index on a chain that this device found tracked in
+    /// another wallet, so scans move past it rather than starting below it.
+    static func highestSkippedIndex(for key: ExtendedPublicKey, on chain: AddressScanner.Chain) -> Int? {
+        skipped[skipID(for: key, chain)]
+    }
+
+    static func recordSkipped(index: Int, for key: ExtendedPublicKey, on chain: AddressScanner.Chain) {
+        var updated = skipped
+        let id = skipID(for: key, chain)
+        updated[id] = max(updated[id] ?? -1, index)
+        UserDefaults.standard.set(updated, forKey: skippedKey)
+    }
+
+    private static let skippedKey = "extendedKeySkippedIndexes"
+
+    private static var skipped: [String: Int] {
+        UserDefaults.standard.dictionary(forKey: skippedKey) as? [String: Int] ?? [:]
+    }
+
+    private static func skipID(for key: ExtendedPublicKey, _ chain: AddressScanner.Chain) -> String {
+        "\(id(for: key))/\(chain.rawValue)"
+    }
+
     private static var log: [String: Date] {
         UserDefaults.standard.dictionary(forKey: defaultsKey) as? [String: Date] ?? [:]
     }

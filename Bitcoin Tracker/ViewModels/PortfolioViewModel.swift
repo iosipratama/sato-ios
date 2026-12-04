@@ -212,7 +212,13 @@ final class PortfolioViewModel {
         defer { isLoading = false }
 
         await refreshPrices()
-        await discoverAddresses(in: wallets)
+
+        // Not awaited, like the retry below: a key's scan can run to dozens of
+        // requests, and pull-to-refresh would hold its spinner for all of
+        // them. What it finds arrives with its balance already applied.
+        if !isDiscovering, wallets.contains(where: \.hasExtendedKey) {
+            Task { [weak self] in await self?.discoverAddresses(in: wallets) }
+        }
 
         let addresses = wallets.flatMap(\.addressList).filter(Self.isDue)
         guard !addresses.isEmpty else {
@@ -245,10 +251,16 @@ final class PortfolioViewModel {
         return updated.addingTimeInterval(fullScanInterval) < .now
     }
 
+    private var isDiscovering = false
+
     /// Looks past each key's last used address for new ones. Quiet on failure:
     /// the addresses already found still refresh, and the next pull tries again.
     private func discoverAddresses(in wallets: [Wallet]) async {
-        for wallet in wallets where wallet.hasExtendedKey {
+        guard !isDiscovering else { return }
+        isDiscovering = true
+        defer { isDiscovering = false }
+
+        for wallet in wallets where !wallet.isDeleted && wallet.hasExtendedKey {
             wallet.removeDuplicateAddresses()
 
             guard let key = wallet.parsedKey, let type = wallet.keyAddressType else { continue }
@@ -258,11 +270,14 @@ final class PortfolioViewModel {
                 let found = try await AddressScanner.scan(
                     key,
                     as: type,
-                    receiveFrom: wallet.nextIndex(on: .receive),
-                    changeFrom: wallet.nextIndex(on: .change),
+                    receiveFrom: wallet.nextIndex(on: .receive, key: key),
+                    changeFrom: wallet.nextIndex(on: .change, key: key),
                     gap: isFullScan ? AddressScanner.fullGap : AddressScanner.routineGap
                 )
-                wallet.adopt(found, among: wallets)
+                // The scan took a while; the key may have been stopped or the
+                // wallet deleted since it began.
+                guard wallet.isWatching(key, as: type) else { continue }
+                wallet.adopt(found, key: key, among: wallets)
                 if isFullScan { KeyScanLog.recordFullScan(for: key) }
             } catch {
                 continue

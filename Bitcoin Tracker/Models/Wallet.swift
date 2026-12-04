@@ -112,15 +112,30 @@ extension Wallet {
             : liveAddresses.compactMap(\.lastUpdated).min()
     }
 
+    /// Whose transaction histories Recent Activity fetches. A key's spent
+    /// addresses are left out, all but the newest few on each chain, since a
+    /// long-held wallet can have hundreds and the explorers throttle. Netting
+    /// still counts every address as the wallet's own.
+    var activitySources: [BitcoinAddress] {
+        let recentSpent = Dictionary(grouping: addressList.filter(\.isSpentDerived)) { $0.derivationChain ?? 0 }
+            .values
+            .flatMap { $0.sorted { ($0.derivationIndex ?? 0) > ($1.derivationIndex ?? 0) }.prefix(Self.recentSpentPerChain) }
+        return liveAddresses + recentSpent
+    }
+
+    private static let recentSpentPerChain = 5
+
     var spentDerivedCount: Int { addressList.count(where: \.isSpentDerived) }
 
     /// The first index past the last used address on a chain, where the next
-    /// scan starts.
-    func nextIndex(on chain: AddressScanner.Chain) -> Int {
+    /// scan starts. Includes used addresses this wallet skipped because
+    /// another wallet tracks them, or every scan would retread them.
+    func nextIndex(on chain: AddressScanner.Chain, key: ExtendedPublicKey) -> Int {
         let used = derivedAddresses
             .filter { $0.derivationChain == chain.rawValue }
             .compactMap(\.derivationIndex)
-        return (used.max() ?? -1) + 1
+        let skipped = KeyScanLog.highestSkippedIndex(for: key, on: chain) ?? -1
+        return max(used.max() ?? -1, skipped) + 1
     }
 
     func watch(_ key: ExtendedPublicKey, as type: AddressType) {
@@ -128,25 +143,59 @@ extension Wallet {
         keyAddressType = type
     }
 
-    /// Adds what a scan found, skipping anything already tracked here or in
-    /// another wallet: the same address twice would be counted twice.
-    func adopt(_ found: [AddressScanner.Found], among wallets: [Wallet]) {
-        for item in found where Wallet.owner(of: item.address, in: wallets + [self]) == nil {
-            let address = BitcoinAddress(address: item.address)
-            address.derivationChain = item.chain.rawValue
-            address.derivationIndex = item.index
-            address.apply(item.summary.balance)
-            add(address)
+    /// True while this wallet still exists and watches exactly this key as
+    /// this type. A scan rechecks it after its long wait, since the key may
+    /// have been stopped, changed or the wallet deleted in the meantime.
+    func isWatching(_ key: ExtendedPublicKey, as type: AddressType) -> Bool {
+        modelContext != nil && !isDeleted && extendedKey == key.serialized && keyAddressType == type
+    }
+
+    /// Adds what a scan found. An address already in this wallet by hand is
+    /// tagged as the key's; one tracked in another wallet is left there, since
+    /// the same address twice would be counted twice.
+    func adopt(_ found: [AddressScanner.Found], key: ExtendedPublicKey, among wallets: [Wallet]) {
+        var own: [String: BitcoinAddress] = [:]
+        for address in addressList { own[address.address.lowercased()] = address }
+        let elsewhere = Set(
+            wallets.filter { $0.persistentModelID != persistentModelID }
+                .flatMap(\.addressList)
+                .map { $0.address.lowercased() }
+        )
+
+        var added: [BitcoinAddress] = []
+        for item in found {
+            let id = item.address.lowercased()
+            if let existing = own[id] {
+                existing.derivationChain = item.chain.rawValue
+                existing.derivationIndex = item.index
+                existing.apply(item.summary.balance)
+            } else if elsewhere.contains(id) {
+                KeyScanLog.recordSkipped(index: item.index, for: key, on: item.chain)
+            } else {
+                let address = BitcoinAddress(address: item.address)
+                address.derivationChain = item.chain.rawValue
+                address.derivationIndex = item.index
+                address.apply(item.summary.balance)
+                added.append(address)
+                own[id] = address
+            }
         }
+        // One assignment, not one per address: each reassignment is diffed by
+        // SwiftData and mirrored to CloudKit.
+        if !added.isEmpty { addresses = addressList + added }
     }
 
     /// Two devices scanning before they've synced can each add the same
-    /// address. Whichever copy arrives second goes.
+    /// address. The earliest copy stays, so both devices delete the same one
+    /// and never both copies.
     func removeDuplicateAddresses() {
-        var seen: Set<String> = []
-        for address in addressList where !seen.insert(address.address).inserted {
-            addresses?.removeAll { $0.persistentModelID == address.persistentModelID }
-            address.modelContext?.delete(address)
+        let groups = Dictionary(grouping: addressList) { $0.address.lowercased() }
+        for copies in groups.values where copies.count > 1 {
+            let ordered = copies.sorted { ($0.addedAt ?? .distantFuture) < ($1.addedAt ?? .distantFuture) }
+            for extra in ordered.dropFirst() {
+                addresses?.removeAll { $0.persistentModelID == extra.persistentModelID }
+                extra.modelContext?.delete(extra)
+            }
         }
     }
 

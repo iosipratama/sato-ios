@@ -52,6 +52,7 @@ final class ActivityStore {
     func refresh(_ wallet: Wallet, force: Bool = false) async {
         let key = Self.key(for: wallet)
         let addresses = wallet.addressList.map(\.address)
+        let sources = wallet.activitySources.map(\.address)
         let balance = wallet.totalSatoshis
 
         guard !addresses.isEmpty, !loadingKeys.contains(key) else { return }
@@ -69,7 +70,7 @@ final class ActivityStore {
         defer { loadingKeys.remove(key) }
 
         do {
-            let items = try await Self.fetch(addresses)
+            let items = try await Self.fetch(sources, owned: addresses)
             failedKeys.remove(key)
             entries[key] = Entry(items: items, updated: .now, balanceSatoshis: balance)
             save()
@@ -95,7 +96,7 @@ final class ActivityStore {
     }
     #endif
 
-    private nonisolated static func fetch(_ addresses: [String]) async throws -> [ActivityItem] {
+    private nonisolated static func fetch(_ addresses: [String], owned: [String]) async throws -> [ActivityItem] {
         var transactions: [String: EsploraTransaction] = [:]
 
         for batch in stride(from: 0, to: addresses.count, by: maxConcurrentFetches) {
@@ -114,7 +115,7 @@ final class ActivityStore {
             }
         }
 
-        let owned = Set(addresses)
+        let owned = Set(owned)
         let items = transactions.values.compactMap { transaction -> ActivityItem? in
             let net = transaction.netSatoshis(for: owned)
             guard net != 0 else { return nil }

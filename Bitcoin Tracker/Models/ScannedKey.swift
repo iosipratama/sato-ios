@@ -11,6 +11,16 @@ struct ScannedKey {
     /// False when the scan didn't finish, so the first refresh runs it in full.
     var isComplete = false
 
+    /// A different type is a different set of addresses, so what the scan
+    /// found no longer applies. Saved this way, the first refresh runs the
+    /// full scan for the chosen type.
+    mutating func choose(_ type: AddressType) {
+        guard type != addressType else { return }
+        addressType = type
+        found = []
+        isComplete = false
+    }
+
     var balance: AddressBalance {
         found.reduce(.zero) { running, item in
             AddressBalance(

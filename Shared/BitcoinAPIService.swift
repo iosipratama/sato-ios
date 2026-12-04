@@ -43,9 +43,11 @@ nonisolated struct EsploraAddressResponse: Decodable, Sendable {
     struct Stats: Decodable, Sendable {
         let funded_txo_sum: Int64
         let spent_txo_sum: Int64
-        /// Optional so a mirror that leaves it out still decodes; treated as
-        /// zero, which only costs a used address being found a scan later.
+        /// Optional so a mirror that leaves it out still decodes.
         let tx_count: Int?
+
+        /// Without a count, anything ever received means the address was used.
+        var hasActivity: Bool { tx_count.map { $0 > 0 } ?? (funded_txo_sum > 0) }
 
         /// Funded minus spent. Negative in mempool_stats when a spend is pending.
         var delta: Int64 { funded_txo_sum - spent_txo_sum }
@@ -107,9 +109,7 @@ nonisolated struct EsploraTransaction: Decodable, Sendable {
 
 nonisolated struct AddressSummary: Sendable, Equatable {
     var balance: AddressBalance
-    var transactionCount: Int
-
-    var isUsed: Bool { transactionCount > 0 }
+    var isUsed: Bool
 }
 
 actor BitcoinAPIService {
@@ -173,7 +173,7 @@ actor BitcoinAPIService {
                     confirmedSatoshis: decoded.chain_stats.delta,
                     pendingSatoshis: decoded.mempool_stats.delta
                 ),
-                transactionCount: (decoded.chain_stats.tx_count ?? 0) + (decoded.mempool_stats.tx_count ?? 0)
+                isUsed: decoded.chain_stats.hasActivity || decoded.mempool_stats.hasActivity
             )
         }
     }

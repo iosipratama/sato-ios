@@ -1,8 +1,11 @@
 DEFINE SCHEMA
 
     RECORD TYPE CD_BitcoinAddress (
+        CD_addedAt         TIMESTAMP QUERYABLE SORTABLE,
         CD_address         STRING QUERYABLE SEARCHABLE SORTABLE,
         CD_balanceSatoshis INT64 QUERYABLE SORTABLE,
+        CD_derivationChain INT64 QUERYABLE SORTABLE,
+        CD_derivationIndex INT64 QUERYABLE SORTABLE,
         CD_entityName      STRING QUERYABLE SEARCHABLE SORTABLE,
         CD_fetchError      STRING QUERYABLE SEARCHABLE SORTABLE,
         CD_lastUpdated     TIMESTAMP QUERYABLE SORTABLE,
@@ -20,19 +23,21 @@ DEFINE SCHEMA
     );
 
     RECORD TYPE CD_Wallet (
-        CD_accentName   STRING QUERYABLE SEARCHABLE SORTABLE,
-        CD_createdAt    TIMESTAMP QUERYABLE SORTABLE,
-        CD_entityName   STRING QUERYABLE SEARCHABLE SORTABLE,
-        CD_goalSatoshis INT64 QUERYABLE SORTABLE,
-        CD_name         STRING QUERYABLE SEARCHABLE SORTABLE,
-        CD_symbolName   STRING QUERYABLE SEARCHABLE SORTABLE,
-        CD_widgetID     STRING QUERYABLE SEARCHABLE SORTABLE,
-        "___createTime" TIMESTAMP,
-        "___createdBy"  REFERENCE,
-        "___etag"       STRING,
-        "___modTime"    TIMESTAMP,
-        "___modifiedBy" REFERENCE,
-        "___recordID"   REFERENCE,
+        CD_accentName      STRING QUERYABLE SEARCHABLE SORTABLE,
+        CD_addressTypeName STRING QUERYABLE SEARCHABLE SORTABLE,
+        CD_createdAt       TIMESTAMP QUERYABLE SORTABLE,
+        CD_entityName      STRING QUERYABLE SEARCHABLE SORTABLE,
+        CD_extendedKey     STRING QUERYABLE SEARCHABLE SORTABLE,
+        CD_goalSatoshis    INT64 QUERYABLE SORTABLE,
+        CD_name            STRING QUERYABLE SEARCHABLE SORTABLE,
+        CD_symbolName      STRING QUERYABLE SEARCHABLE SORTABLE,
+        CD_widgetID        STRING QUERYABLE SEARCHABLE SORTABLE,
+        "___createTime"    TIMESTAMP,
+        "___createdBy"     REFERENCE,
+        "___etag"          STRING,
+        "___modTime"       TIMESTAMP,
+        "___modifiedBy"    REFERENCE,
+        "___recordID"      REFERENCE,
         GRANT WRITE TO "_creator",
         GRANT CREATE TO "_icloud",
         GRANT READ TO "_world"
