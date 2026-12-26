@@ -7,6 +7,8 @@ struct KeySummaryCard: View {
     let onChooseType: (AddressType) -> Void
 
     @Environment(PortfolioViewModel.self) private var viewModel
+    @Environment(\.dynamicTypeSize) private var textSize
+    @ScaledMetric(relativeTo: .largeTitle) private var circleSize: CGFloat = 44
 
     private var findings: String {
         guard scan.isComplete else { return "Addresses will be found on the next refresh" }
@@ -18,43 +20,46 @@ struct KeySummaryCard: View {
     }
 
     var body: some View {
+        let summaryLayout = textSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
+            : AnyLayout(HStackLayout(spacing: 14))
+
         VStack(spacing: 0) {
-            HStack(spacing: 14) {
+            summaryLayout {
                 Circle()
                     .fill(.cardBackground)
-                    .frame(width: 44, height: 44)
+                    .frame(width: circleSize, height: circleSize)
                     .overlay {
                         Image(systemName: "key.horizontal")
-                            .font(.system(size: 17, weight: .semibold))
+                            .font(.system(size: circleSize * 17 / 44, weight: .semibold))
                             .foregroundStyle(.label)
                     }
                     .accessibilityHidden(true)
 
                 VStack(alignment: .leading, spacing: 2) {
                     Text(scan.isTypeKnown ? "\(scan.addressType.displayName) key" : "Extended public key")
-                        .font(.system(size: 17, weight: .semibold))
+                        .font(.scaled(size: 17, weight: .semibold))
                         .foregroundStyle(.label)
 
                     Text(findings)
-                        .font(.system(size: 14))
+                        .font(.scaled(size: 14))
                         .foregroundStyle(.secondaryLabel)
                         .fixedSize(horizontal: false, vertical: true)
                 }
 
                 Spacer(minLength: 0)
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, 16)
             .padding(.vertical, 12)
             .accessibilityElement(children: .combine)
 
             if !scan.isTypeKnown {
-                HStack {
+                AdaptiveRow {
                     Text("Address type")
-                        .font(.system(size: 15))
+                        .font(.scaled(size: 15))
                         .foregroundStyle(.secondaryLabel)
-
-                    Spacer()
-
+                } trailing: {
                     Picker("Address type", selection: Binding(get: { scan.addressType }, set: onChooseType)) {
                         ForEach(AddressType.allCases, id: \.self) { type in
                             Text(type.displayName).tag(type)

@@ -34,7 +34,7 @@ struct DebugView: View {
     private func syncRow(_ symbol: String, _ title: String, _ value: String) -> some View {
         SettingsRow(systemImage: symbol, title: title) {
             Text(value)
-                .font(.system(size: 13))
+                .font(.scaled(size: 13))
                 .foregroundStyle(.secondaryLabel)
                 .multilineTextAlignment(.trailing)
                 .textSelection(.enabled)
@@ -59,13 +59,13 @@ struct DebugView: View {
 
                     SettingsRow(systemImage: "iphone.gen3", title: "Gravity") {
                         Text(viewModel.flipReadout)
-                            .font(.system(size: 15))
+                            .font(.scaled(size: 15))
                             .foregroundStyle(.secondaryLabel)
                     }
 
                     SettingsRow(systemImage: "dot.radiowaves.left.and.right", title: "Monitoring") {
                         Text(viewModel.isMonitoringFlip ? "yes" : "no")
-                            .font(.system(size: 15))
+                            .font(.scaled(size: 15))
                             .foregroundStyle(.secondaryLabel)
                     }
                 }

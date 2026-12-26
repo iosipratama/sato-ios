@@ -8,18 +8,17 @@ struct RecentActivitySection: View {
 
     @Environment(ActivityStore.self) private var activity
     @Environment(PortfolioViewModel.self) private var viewModel
+    @Environment(\.dynamicTypeSize) private var textSize
 
     var body: some View {
         let entry = activity.entry(for: wallet)
 
         VStack(alignment: .leading, spacing: 10) {
-            HStack(alignment: .firstTextBaseline) {
+            AdaptiveRow(alignment: .firstTextBaseline) {
                 Text("Recent Activity")
-                    .font(.system(size: 17, weight: .semibold))
+                    .font(.scaled(size: 17, weight: .semibold))
                     .foregroundStyle(.secondaryLabel)
-
-                Spacer()
-
+            } trailing: {
                 if let entry {
                     StaleStamp(updated: entry.updated, didFail: activity.didFail(wallet))
                 }
@@ -48,11 +47,14 @@ struct RecentActivitySection: View {
     }
 
     private func list(_ items: [ActivityItem]) -> some View {
-        VStack(spacing: 16) {
+        VStack(spacing: textSize.isAccessibilitySize ? 32 : 16) {
             ForEach(items) { item in
                 ActivityRow(item: item, viewModel: viewModel)
             }
         }
+        // The list as a whole, so every row settles on the same size. Once the
+        // rows stack, each amount has a line to itself to fit.
+        .fittingTextSize(when: !textSize.isAccessibilitySize)
         .padding(16)
         .background(
             RoundedRectangle(cornerRadius: .cardInsetRadius, style: .continuous)
@@ -62,8 +64,9 @@ struct RecentActivitySection: View {
 
     private func message(_ text: String) -> some View {
         Text(text)
-            .font(.system(size: 15))
+            .font(.scaled(size: 15))
             .foregroundStyle(.tertiaryLabel)
+            .multilineTextAlignment(.center)
             .frame(maxWidth: .infinity)
             .padding(.vertical, 28)
             .background(
@@ -75,13 +78,14 @@ struct RecentActivitySection: View {
     private var unavailable: some View {
         VStack(spacing: 12) {
             Text("Couldn’t load activity right now.")
-                .font(.system(size: 15))
+                .font(.scaled(size: 15))
                 .foregroundStyle(.tertiaryLabel)
+                .multilineTextAlignment(.center)
 
             Button("Try Again") {
                 Task { await activity.refresh(wallet, force: true) }
             }
-            .font(.system(size: 15, weight: .semibold))
+            .font(.scaled(size: 15, weight: .semibold))
             .tint(.brand)
         }
         .frame(maxWidth: .infinity)
@@ -103,6 +107,8 @@ private struct ActivityRow: View {
     let item: ActivityItem
     let viewModel: PortfolioViewModel
 
+    @Environment(\.dynamicTypeSize) private var textSize
+
     private var dateText: String {
         item.date?.formatted(.dateTime.day().month(.abbreviated).year()) ?? "Pending"
     }
@@ -110,7 +116,7 @@ private struct ActivityRow: View {
     private var btc: Double { Double(item.netSatoshis.magnitude) / .satoshisPerBTC }
 
     var body: some View {
-        HStack(alignment: .top, spacing: 12) {
+        AdaptiveRow(alignment: .top, spacing: 12) {
             VStack(alignment: .leading, spacing: 4) {
                 Text(dateText)
                     .foregroundStyle(item.isPending ? AnyShapeStyle(.brand) : AnyShapeStyle(.label))
@@ -118,10 +124,11 @@ private struct ActivityRow: View {
                 Text(item.counterpartyLine)
                     .fontWeight(.medium)
                     .foregroundStyle(Custom.labelTertiary)
+                    // Room for the "from" to sit above the address.
+                    .lineLimit(textSize.isAccessibilitySize ? 2 : 1)
+                    .minimumScaleFactor(textSize.isAccessibilitySize ? 0.5 : 1)
             }
-
-            Spacer(minLength: 8)
-
+        } trailing: {
             HStack(spacing: 2) {
                 // A true minus, so it holds the same width as the plus.
                 Text(item.isReceived ? "+" : "\u{2212}")
@@ -138,8 +145,9 @@ private struct ActivityRow: View {
             }
             .foregroundStyle(.label)
             .minimumScaleFactor(0.6)
+            .fittingTextSize(when: textSize.isAccessibilitySize)
         }
-        .font(.system(size: 15, weight: .semibold))
+        .font(.scaled(size: 15, weight: .semibold))
         .lineLimit(1)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(item.isReceived ? "Received" : "Sent") \(viewModel.formattedBTC(btc)), \(item.counterpartyLine), \(dateText)")

@@ -46,12 +46,16 @@ struct GoalWidgetView: View {
                 .foregroundStyle(Custom.labelSecondary)
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
+                .fittingTextSize()
 
             caption(wallet)
                 .padding(.top, 2)
 
             Spacer(minLength: 0)
         }
+        // The ring keeps its size, so the text grows only into the room it leaves.
+        .fittingTextSize(in: .vertical)
+        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .multilineTextAlignment(.center)
         .fontDesign(.rounded)
@@ -67,11 +71,14 @@ struct GoalWidgetView: View {
                 .foregroundStyle(.brand)
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
+                .fittingTextSize()
         } else {
             Text("No goal set")
                 .font(.walletFiat)
                 .foregroundStyle(Custom.labelTertiary)
                 .lineLimit(1)
+                .minimumScaleFactor(0.8)
+                .fittingTextSize()
         }
     }
 

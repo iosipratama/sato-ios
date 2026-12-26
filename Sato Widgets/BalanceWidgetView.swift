@@ -27,16 +27,24 @@ struct BalanceWidgetView: View {
                 .foregroundStyle(Custom.labelSecondary)
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
+                .fittingTextSize()
 
             Spacer(minLength: 8)
 
-            balanceLine(wallet)
+            // Sized as a pair, so the fiat line never outgrows the balance.
+            VStack(alignment: .leading, spacing: 2) {
+                balanceLine(wallet)
 
-            if formatter.showsFiatValues {
-                fiatLine(wallet)
-                    .padding(.top, 2)
+                if formatter.showsFiatValues {
+                    fiatLine(wallet)
+                }
             }
+            .fittingTextSize()
         }
+        // A small widget is nearly full at Large, so the text grows only as far
+        // as the height allows.
+        .fittingTextSize(in: .vertical)
+        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
         // Set once for the whole widget, exactly as the card does it.
         .fontDesign(.rounded)
@@ -68,7 +76,7 @@ struct BalanceWidgetView: View {
         .lineLimit(1)
         // Satoshi mode runs to eight grouped digits on a stack this app is
         // built for, and a truncated balance is worse than a small one.
-        .minimumScaleFactor(0.6)
+        .minimumScaleFactor(0.4)
     }
 
     private func fiatLine(_ wallet: WalletSnapshot) -> some View {

@@ -8,6 +8,7 @@ struct AddAddressView: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(\.dismiss) private var dismiss
     @Environment(PortfolioViewModel.self) private var viewModel
+    @Environment(\.dynamicTypeSize) private var textSize
 
     @State private var addressText = ""
     @State private var previewBalance: AddressBalance?
@@ -71,32 +72,131 @@ struct AddAddressView: View {
 
     /// A sample address rather than an instruction — it shows the shape of the
     /// thing being asked for. Styled through `prompt` because the placeholder
-    /// SwiftUI draws for a plain title can't be coloured.
+    /// SwiftUI draws for a plain title can't be coloured. Shortened at the
+    /// accessibility sizes, where the field would shrink all of it to fit.
     private var addressPrompt: Text {
-        Text(verbatim: "1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa")
+        let sample = "1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa"
+        return Text(verbatim: textSize.isAccessibilitySize ? BitcoinAddress.shortened(sample) : sample)
             .font(.subheadline.monospaced())
             .foregroundStyle(Custom.labelQuaternary)
     }
 
     var body: some View {
         NavigationStack {
-            VStack(alignment: .leading, spacing: 24) {
-                VStack(alignment: .leading, spacing: 12) {
-                    Text("Address or xpub")
-                        .font(.caption)
-                        .foregroundStyle(.secondaryLabel)
-                        .kerning(1.2)
-                        .textCase(.uppercase)
+            ScrollView {
+                VStack(alignment: .leading, spacing: 24) {
+                    VStack(alignment: .leading, spacing: 12) {
+                        Text("Address or xpub")
+                            .font(.caption)
+                            .foregroundStyle(.secondaryLabel)
+                            .kerning(1.2)
+                            .textCase(.uppercase)
 
-                    TextField("", text: $addressText, prompt: addressPrompt)
-                        .textFieldStyle(.plain)
-                        .font(.subheadline.monospaced())
-                        .foregroundStyle(.label)
-                        .accessibilityLabel("Bitcoin address or extended public key")
-                        .autocorrectionDisabled()
-                        .textInputAutocapitalization(.never)
-                        .padding(.vertical, 16)
-                        .padding(.horizontal, 18)
+                        TextField("", text: $addressText, prompt: addressPrompt)
+                            .textFieldStyle(.plain)
+                            .font(.subheadline.monospaced())
+                            .foregroundStyle(.label)
+                            .accessibilityLabel("Bitcoin address or extended public key")
+                            .autocorrectionDisabled()
+                            .textInputAutocapitalization(.never)
+                            .padding(.vertical, 16)
+                            .padding(.horizontal, 18)
+                            .background(
+                                RoundedRectangle(cornerRadius: .rowRadius)
+                                    .fill(.controlFill)
+                                    .overlay(
+                                        RoundedRectangle(cornerRadius: .rowRadius)
+                                            .strokeBorder(.divider, lineWidth: 0.5)
+                                    )
+                            )
+                            .onChange(of: addressText) { _, new in
+                                previewBalance = nil
+                                scannedKey = nil
+                                isKey = ExtendedPublicKey.isExtendedKeyShaped(new.filter { !$0.isWhitespace })
+                                // Emptied by the private-key guard below, whose
+                                // warning has to outlive the text it removed.
+                                guard !new.isEmpty else { return }
+                                validationError = nil
+                                refuseIfPrivateKey(new)
+                            }
+                    }
+
+                    if canCheck {
+                        Button {
+                            Task { isKey ? await scanKey() : await validateAddress() }
+                        } label: {
+                            HStack(spacing: 8) {
+                                if isValidating {
+                                    ProgressView()
+                                        .tint(.brand)
+                                        .scaleEffect(0.85)
+                                } else {
+                                    Image(systemName: isKey ? "key.horizontal" : "magnifyingglass")
+                                        .font(.subheadline)
+                                }
+                                Text(checkTitle)
+                            }
+                            .font(.subheadline.weight(.medium))
+                            .foregroundStyle(.brand)
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 14)
+                            .overlay(
+                                RoundedRectangle(cornerRadius: .rowRadius)
+                                    .strokeBorder(.brand.opacity(0.4), lineWidth: 1)
+                            )
+                        }
+                        .disabled(isValidating)
+                    }
+
+                    if let scannedKey {
+                        KeySummaryCard(scan: scannedKey) { type in
+                            self.scannedKey?.choose(type)
+                        }
+                    }
+
+                    if let balance = previewBalance {
+                        let btc = balance.totalBTC
+                        VStack(spacing: 6) {
+                            Text("Balance Preview")
+                                .font(.caption)
+                                .foregroundStyle(.secondaryLabel)
+                                .kerning(1.2)
+                                .textCase(.uppercase)
+
+                            if viewModel.showsFiatValues {
+                                Text(viewModel.formattedFiat(viewModel.fiatValue(btc: btc)))
+                                    .font(.walletTotal)
+                                    .foregroundStyle(.label)
+                                    .lineLimit(1)
+                                    .minimumScaleFactor(0.5)
+                                    .fittingTextSize()
+                                    .padding(.horizontal, 16)
+
+                                Text(viewModel.formattedBTC(btc))
+                                    .font(.subheadline)
+                                    .foregroundStyle(.secondaryLabel)
+                                    .lineLimit(1)
+                                    .minimumScaleFactor(0.5)
+                                    .padding(.horizontal, 16)
+                            } else {
+                                Text(viewModel.formattedBTC(btc))
+                                    .font(.walletTotal)
+                                    .foregroundStyle(.label)
+                                    .lineLimit(1)
+                                    .minimumScaleFactor(0.5)
+                                    .fittingTextSize()
+                                    .padding(.horizontal, 16)
+                            }
+
+                            if balance.hasPending {
+                                Text("\(viewModel.formattedPending(balance.pendingSatoshis)) pending")
+                                    .font(.caption)
+                                    .foregroundStyle(.brand)
+                            }
+                        }
+                        .multilineTextAlignment(.center)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 24)
                         .background(
                             RoundedRectangle(cornerRadius: .rowRadius)
                                 .fill(.controlFill)
@@ -105,108 +205,22 @@ struct AddAddressView: View {
                                         .strokeBorder(.divider, lineWidth: 0.5)
                                 )
                         )
-                        .onChange(of: addressText) { _, new in
-                            previewBalance = nil
-                            scannedKey = nil
-                            isKey = ExtendedPublicKey.isExtendedKeyShaped(new.filter { !$0.isWhitespace })
-                            // Emptied by the private-key guard below, whose
-                            // warning has to outlive the text it removed.
-                            guard !new.isEmpty else { return }
-                            validationError = nil
-                            refuseIfPrivateKey(new)
-                        }
-                }
-
-                if canCheck {
-                    Button {
-                        Task { isKey ? await scanKey() : await validateAddress() }
-                    } label: {
-                        HStack(spacing: 8) {
-                            if isValidating {
-                                ProgressView()
-                                    .tint(.brand)
-                                    .scaleEffect(0.85)
-                            } else {
-                                Image(systemName: isKey ? "key.horizontal" : "magnifyingglass")
-                                    .font(.subheadline)
-                            }
-                            Text(checkTitle)
-                        }
-                        .font(.subheadline.weight(.medium))
-                        .foregroundStyle(.brand)
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 14)
-                        .overlay(
-                            RoundedRectangle(cornerRadius: .rowRadius)
-                                .strokeBorder(.brand.opacity(0.4), lineWidth: 1)
-                        )
                     }
-                    .disabled(isValidating)
-                }
 
-                if let scannedKey {
-                    KeySummaryCard(scan: scannedKey) { type in
-                        self.scannedKey?.choose(type)
-                    }
-                }
-
-                if let balance = previewBalance {
-                    let btc = balance.totalBTC
-                    VStack(spacing: 6) {
-                        Text("Balance Preview")
+                    if let message = duplicateMessage ?? validationError ?? formatMessage {
+                        Text(message)
                             .font(.caption)
-                            .foregroundStyle(.secondaryLabel)
-                            .kerning(1.2)
-                            .textCase(.uppercase)
-
-                        if viewModel.showsFiatValues {
-                            Text(viewModel.formattedFiat(viewModel.fiatValue(btc: btc)))
-                                .font(.walletTotal)
-                                .foregroundStyle(.label)
-                                .lineLimit(1)
-                                .minimumScaleFactor(0.5)
-                                .padding(.horizontal, 16)
-
-                            Text(viewModel.formattedBTC(btc))
-                                .font(.subheadline)
-                                .foregroundStyle(.secondaryLabel)
-                        } else {
-                            Text(viewModel.formattedBTC(btc))
-                                .font(.walletTotal)
-                                .foregroundStyle(.label)
-                        }
-
-                        if balance.hasPending {
-                            Text("\(viewModel.formattedPending(balance.pendingSatoshis)) pending")
-                                .font(.caption)
-                                .foregroundStyle(.brand)
-                        }
+                            .foregroundStyle(.negative)
+                            .fixedSize(horizontal: false, vertical: true)
                     }
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 24)
-                    .background(
-                        RoundedRectangle(cornerRadius: .rowRadius)
-                            .fill(.controlFill)
-                            .overlay(
-                                RoundedRectangle(cornerRadius: .rowRadius)
-                                    .strokeBorder(.divider, lineWidth: 0.5)
-                            )
-                    )
                 }
-
-                if let message = duplicateMessage ?? validationError ?? formatMessage {
-                    Text(message)
-                        .font(.caption)
-                        .foregroundStyle(.negative)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-
-                Spacer()
+                .padding(.horizontal, 24)
+                .padding(.top, 28)
+                .padding(.bottom, 16)
+                .fontDesign(.rounded)
             }
-            .padding(.horizontal, 24)
-            .padding(.top, 28)
-            .padding(.bottom, 16)
-            .fontDesign(.rounded)
+            .scrollBounceBehavior(.basedOnSize)
+            .scrollDismissesKeyboard(.interactively)
             .background(.appBackground)
             .navigationTitle("Add Address")
             .navigationBarTitleDisplayMode(.inline)
@@ -225,7 +239,7 @@ struct AddAddressView: View {
                 }
             }
         }
-        .presentationDetents(scannedKey == nil ? [.medium] : [.large])
+        .presentationDetents(scannedKey == nil && !textSize.isAccessibilitySize ? [.medium] : [.large])
         .presentationDragIndicator(.visible)
         .presentationBackground(.appBackground)
     }

@@ -35,11 +35,13 @@ struct WidgetEmptyState: View {
                 .foregroundStyle(Custom.labelQuaternary)
 
             Text("Open Sato to add a wallet")
-                .font(.system(size: 13, weight: .medium))
+                .font(.scaled(size: 13, weight: .medium))
                 .foregroundStyle(Custom.labelTertiary)
                 .multilineTextAlignment(.center)
         }
         .fontDesign(.rounded)
+        .fittingTextSize(in: .vertical)
+        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .accessibilityElement(children: .combine)
     }
