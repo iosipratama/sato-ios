@@ -141,13 +141,11 @@ final class PortfolioViewModel {
         #endif
     }
 
-    /// The saved currency, or a starting one that is saved here, once, so it
-    /// doesn't follow the phone when its region changes. Saved by hand because
-    /// `didSet` doesn't run for assignments in `init`.
+    /// The saved currency, or the one to start with when none is saved.
     private static func launchCurrency(in defaults: UserDefaults) -> FiatCurrency {
         #if DEBUG
         // App Store screenshots are in dollars whatever the simulator's region
-        // or saved currency, and leave nothing behind for the next launch.
+        // or saved currency.
         if ScreenshotScene.current != nil { return .usd }
         #endif
 
@@ -158,9 +156,25 @@ final class PortfolioViewModel {
         // Up to 1.4 a currency was saved only when someone changed it, so
         // anyone past Welcome with none saved has been seeing dollars.
         let isExistingUser = defaults.bool(forKey: AppStorageKey.hasCompletedWelcome)
-        let currency = isExistingUser ? .usd : FiatCurrency.starting(for: .current)
-        defaults.set(currency.rawValue, forKey: Key.currency)
-        return currency
+        return isExistingUser ? .usd : FiatCurrency.starting(for: .current)
+    }
+
+    /// Saves the starting currency, so it doesn't follow the phone when its
+    /// region changes. Called once the app is on screen rather than from
+    /// `init`: iCloud can launch it in the background before the first unlock
+    /// after a restart, when saved settings may read as empty, and saving a
+    /// guess then would replace the currency someone picked.
+    func saveStartingCurrency() {
+        #if DEBUG
+        if ScreenshotScene.current != nil { return }
+        #endif
+
+        let defaults = UserDefaults.standard
+        let currency = Self.launchCurrency(in: defaults)
+        if selectedCurrency != currency { selectedCurrency = currency }
+        if defaults.string(forKey: Key.currency) != currency.rawValue {
+            defaults.set(currency.rawValue, forKey: Key.currency)
+        }
     }
 
     // MARK: - Flip to hide

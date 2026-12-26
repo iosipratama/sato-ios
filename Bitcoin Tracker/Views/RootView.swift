@@ -41,6 +41,7 @@ struct RootView: View {
             lock.sceneDidChange(to: phase)
 
             if phase == .active {
+                viewModel.saveStartingCurrency()
                 viewModel.startFlipMonitoring()
             } else {
                 viewModel.stopFlipMonitoring()
