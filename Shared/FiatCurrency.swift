@@ -39,6 +39,12 @@ nonisolated enum FiatCurrency: String, CaseIterable, Codable, Sendable, Identifi
     /// CoinGecko keys its response by lowercase code.
     var apiKey: String { rawValue.lowercased() }
 
+    /// What a new install opens on: the currency of the locale's region, or
+    /// dollars when it isn't one of these.
+    static func starting(for locale: Locale) -> FiatCurrency {
+        locale.currency.flatMap { FiatCurrency(rawValue: $0.identifier.uppercased()) } ?? .usd
+    }
+
     /// Localized to the reader, so an Indonesian user sees "Dolar AS" rather
     /// than a hardcoded English name.
     var displayName: String {

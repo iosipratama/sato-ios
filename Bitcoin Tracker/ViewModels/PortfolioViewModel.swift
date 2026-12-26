@@ -122,8 +122,7 @@ final class PortfolioViewModel {
 
     init() {
         let defaults = UserDefaults.standard
-        selectedCurrency = defaults.string(forKey: Key.currency)
-            .flatMap(FiatCurrency.init(rawValue:)) ?? .usd
+        selectedCurrency = Self.launchCurrency(in: defaults)
         showFiat = defaults.object(forKey: Key.showFiat) as? Bool ?? true
         showSatoshi = defaults.object(forKey: Key.showSatoshi) as? Bool ?? false
         flipToHideBalance = defaults.bool(forKey: Key.flipToHide)
@@ -140,6 +139,28 @@ final class PortfolioViewModel {
             self?.flipReadout = "z \(z) · \(isFaceDown ? "face down" : "not face down")"
         }
         #endif
+    }
+
+    /// The saved currency, or a starting one that is saved here, once, so it
+    /// doesn't follow the phone when its region changes. Saved by hand because
+    /// `didSet` doesn't run for assignments in `init`.
+    private static func launchCurrency(in defaults: UserDefaults) -> FiatCurrency {
+        #if DEBUG
+        // App Store screenshots are in dollars whatever the simulator's region
+        // or saved currency, and leave nothing behind for the next launch.
+        if ScreenshotScene.current != nil { return .usd }
+        #endif
+
+        if let saved = defaults.string(forKey: Key.currency).flatMap(FiatCurrency.init(rawValue:)) {
+            return saved
+        }
+
+        // Up to 1.4 a currency was saved only when someone changed it, so
+        // anyone past Welcome with none saved has been seeing dollars.
+        let isExistingUser = defaults.bool(forKey: AppStorageKey.hasCompletedWelcome)
+        let currency = isExistingUser ? .usd : FiatCurrency.starting(for: .current)
+        defaults.set(currency.rawValue, forKey: Key.currency)
+        return currency
     }
 
     // MARK: - Flip to hide
