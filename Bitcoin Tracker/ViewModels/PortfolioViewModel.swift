@@ -27,6 +27,20 @@ final class PortfolioViewModel {
     /// How long to wait before the one quiet retry. Most transport failures are
     /// transient, so the calmest fix is the one nobody sees.
     private static let retryDelay = Duration.seconds(3)
+
+    /// Long enough that hopping between apps to copy an address stays quiet.
+    private static let returnRefreshInterval: TimeInterval = 5 * 60
+
+    private var lastRefreshStarted: Date?
+
+    /// Whether coming back to the app should fetch again. A failed refresh is
+    /// retried on any return, so its stamp doesn't outlive the bad connection.
+    /// False before the first refresh, which belongs to the launch.
+    var isDueOnReturn: Bool {
+        guard let lastRefreshStarted else { return false }
+        return lastRefreshFailed || lastRefreshStarted.addingTimeInterval(Self.returnRefreshInterval) < .now
+    }
+
     var prices: [String: Double] = [:]
 
     var selectedCurrency: FiatCurrency {
@@ -209,6 +223,7 @@ final class PortfolioViewModel {
     func refreshBalances(wallets: [Wallet]) async {
         guard !isLoading else { return }
         isLoading = true
+        lastRefreshStarted = .now
         defer { isLoading = false }
 
         await refreshPrices()
