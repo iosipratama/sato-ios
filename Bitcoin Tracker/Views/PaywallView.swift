@@ -5,7 +5,8 @@ import SwiftUI
 struct PaywallView: View {
     @Environment(StoreManager.self) private var store
     @Environment(\.dismiss) private var dismiss
-    @Environment(\.openURL) private var openURL
+
+    @State private var page: URL?
 
     var body: some View {
         ScrollView {
@@ -23,6 +24,7 @@ struct PaywallView: View {
         .safeAreaInset(edge: .top) { closeBar }
         .safeAreaInset(edge: .bottom) { purchaseBar }
         .background(Custom.backgroundBase)
+        .webPage($page)
         .onChange(of: store.isUnlocked) { _, unlocked in
             if unlocked { dismiss() }
         }
@@ -123,16 +125,23 @@ struct PaywallView: View {
 
     private var footerLinks: some View {
         HStack(spacing: 32) {
-            Button("Terms") { openURL(SupportLinks.terms) }
-            Button("Privacy") { openURL(SupportLinks.privacy) }
-            Button("Restore") { Task { await store.restore() } }
-                .disabled(store.isRestoring)
+            Group {
+                Button("Terms") { page = SupportLinks.terms }
+                    .accessibilityAddTraits(.isLink)
+                Button("Privacy") { page = SupportLinks.privacy }
+                    .accessibilityAddTraits(.isLink)
+                Button("Restore") { Task { await store.restore() } }
+                    .disabled(store.isRestoring)
+            }
+            // Small type, so the touch area reaches past the text.
+            .contentShape(.rect.inset(by: -14))
         }
         .font(.system(size: 14, weight: .medium))
         .fontDesign(.rounded)
         .tracking(-0.31)
-        .foregroundStyle(Custom.labelSecondary)
-        .opacity(0.3)
+        // Faded through the colour: `.opacity` on the row stops the buttons
+        // in it from receiving taps on iOS 27.
+        .foregroundStyle(Custom.labelSecondary.opacity(0.3))
         .buttonStyle(.plain)
     }
 }
