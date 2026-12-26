@@ -6,6 +6,8 @@ struct PaywallView: View {
     @Environment(StoreManager.self) private var store
     @Environment(\.dismiss) private var dismiss
 
+    @Environment(\.dynamicTypeSize) private var textSize
+
     @State private var page: URL?
 
     var body: some View {
@@ -14,8 +16,10 @@ struct PaywallView: View {
                 eyebrow
                 headline
                 terms
+
+                if textSize.isAccessibilitySize { footerLinks }
             }
-            .padding(.horizontal, 50)
+            .padding(.horizontal, textSize.isAccessibilitySize ? 24 : 50)
             .padding(.top, 72)
             .padding(.bottom, 24)
             .readableWidth(.readableProse, alignment: .leading)
@@ -46,7 +50,7 @@ struct PaywallView: View {
                 .frame(width: 12, height: 12)
 
             Text("Sato Plus")
-                .font(.system(size: 12, weight: .semibold))
+                .font(.scaled(size: 12, weight: .semibold))
                 .tracking(2.4)
                 .textCase(.uppercase)
                 .foregroundStyle(Custom.labelSecondary)
@@ -62,7 +66,7 @@ struct PaywallView: View {
             Text("Add as many wallets as you like.")
                 .foregroundStyle(Custom.labelTertiary)
         }
-        .font(.system(size: 48, weight: .medium))
+        .font(.scaled(size: 48, weight: .medium))
         .fontDesign(.rounded)
         .tracking(-1.03)
         .lineSpacing(-4)
@@ -72,18 +76,18 @@ struct PaywallView: View {
     private var terms: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text(store.priceLine)
-                .font(.system(size: 20, weight: .light))
+                .font(.scaled(size: 20, weight: .light))
                 .tracking(0.34)
                 .foregroundStyle(Custom.labelPrimary)
                 .opacity(0.8)
 
             Text("Thanks for the support 🫶")
-                .font(.system(size: 14))
+                .font(.scaled(size: 14))
                 .foregroundStyle(Custom.labelTertiary)
 
             if let message = store.message {
                 Text(message)
-                    .font(.system(size: 14))
+                    .font(.scaled(size: 14))
                     .foregroundStyle(.negative)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -92,7 +96,8 @@ struct PaywallView: View {
             // which is always, in the simulator — so this state says so rather
             // than leaving a dead button and no explanation.
             if store.product == nil {
-                HStack(spacing: 8) {
+                let row = rowLayout(spacing: 8)
+                row {
                     Text("Can’t reach the App Store.")
 
                     Button("Try again") {
@@ -100,7 +105,7 @@ struct PaywallView: View {
                     }
                     .foregroundStyle(.brand)
                 }
-                .font(.system(size: 14))
+                .font(.scaled(size: 14))
                 .foregroundStyle(Custom.labelTertiary)
                 .buttonStyle(.plain)
             }
@@ -119,9 +124,18 @@ struct PaywallView: View {
                 Task { await store.purchase() }
             }
 
-            footerLinks
+            // Scrolls with the page at the accessibility sizes: pinned, it
+            // would leave the page no room.
+            if !textSize.isAccessibilitySize { footerLinks }
         }
         .padding(.bottom, 24)
+    }
+
+    /// A row, or a column at the sizes where a row of words no longer fits.
+    private func rowLayout(spacing: CGFloat) -> AnyLayout {
+        textSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 16))
+            : AnyLayout(HStackLayout(spacing: spacing))
     }
 
     /// The label keeps its place under the spinner, so the row doesn't shift.
@@ -144,7 +158,9 @@ struct PaywallView: View {
     }
 
     private var footerLinks: some View {
-        HStack(spacing: 32) {
+        let row = rowLayout(spacing: 32)
+
+        return row {
             Group {
                 Button("Terms") { page = SupportLinks.terms }
                     .accessibilityAddTraits(.isLink)
@@ -155,7 +171,7 @@ struct PaywallView: View {
             // Small type, so the touch area reaches past the text.
             .contentShape(.rect.inset(by: -14))
         }
-        .font(.system(size: 14, weight: .medium))
+        .font(.scaled(size: 14, weight: .medium))
         .fontDesign(.rounded)
         .tracking(-0.31)
         // Faded through the colour: `.opacity` on the row stops the buttons

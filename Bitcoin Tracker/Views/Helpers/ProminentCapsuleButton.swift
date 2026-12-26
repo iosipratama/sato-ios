@@ -10,6 +10,7 @@ struct ProminentCapsuleButton: View {
     let action: () -> Void
 
     @State private var taps = 0
+    @Environment(\.dynamicTypeSize) private var textSize
 
     var body: some View {
         Button {
@@ -24,9 +25,12 @@ struct ProminentCapsuleButton: View {
                 }
 
                 Text(title)
-                    .font(.system(size: 17, weight: .heavy).width(.expanded))
+                    .font(.scaled(size: 17, weight: .heavy, width: .expanded))
                     .tracking(-0.48)
+                    .lineLimit(1)
             }
+            .fittingTextSize()
+            .padding(.horizontal, 28)
             .foregroundStyle(.onAccent)
             .padding(.vertical, 12)
             .frame(maxWidth: .infinity, minHeight: 94)
@@ -35,7 +39,7 @@ struct ProminentCapsuleButton: View {
         }
         .buttonStyle(.plain)
         .disabled(!isEnabled || isBusy)
-        .padding(.horizontal, 50)
+        .padding(.horizontal, textSize.isAccessibilitySize ? 24 : 50)
         .frame(maxWidth: .readableProse)
         .sensoryFeedback(.impact(weight: .medium, intensity: 1), trigger: taps)
     }

@@ -39,7 +39,7 @@ struct WelcomeView: View {
                         .accessibilityHidden(!isRevealed)
                 }
             }
-            .font(.system(size: 20, weight: .light))
+            .font(.scaled(size: 20, weight: .light))
             .fontDesign(.rounded)
             .foregroundStyle(Custom.labelSecondary)
             .padding(.horizontal, 32)

@@ -14,7 +14,11 @@ struct AddWalletFlow: View {
     }
 
     @State private var step: Step = .paste
-    @State private var detent: PresentationDetent = .height(380)
+    /// Whether the sheet stands tall, as the customize step opens it.
+    @State private var isExpanded = false
+
+    /// The paste step's sheet, which has to grow with the text inside it.
+    @ScaledMetric(relativeTo: .title2) private var compactHeight: CGFloat = 380
 
     @State private var address = ""
     @State private var checkedBalance: AddressBalance?
@@ -82,8 +86,19 @@ struct AddWalletFlow: View {
         }
         .fontDesign(.rounded)
         .background(.appBackground)
-        .presentationDetents([.height(380), .fraction(0.96)], selection: $detent)
+        .presentationDetents([compactDetent, Self.expandedDetent], selection: detent)
         .presentationBackground(.appBackground)
+    }
+
+    private static let expandedDetent = PresentationDetent.fraction(0.96)
+    private var compactDetent: PresentationDetent { .height(compactHeight) }
+
+    private var detent: Binding<PresentationDetent> {
+        Binding {
+            isExpanded ? Self.expandedDetent : compactDetent
+        } set: {
+            isExpanded = $0 == Self.expandedDetent
+        }
     }
 
     // MARK: - Paste
@@ -92,22 +107,24 @@ struct AddWalletFlow: View {
         VStack(spacing: 0) {
             SheetHeader(title: "Add wallet") { dismiss() }
 
-            Spacer(minLength: 0)
+            // Centred while it fits; at large text sizes, or over the keyboard,
+            // it scrolls instead.
+            ScrollView {
+                VStack(spacing: 12) {
+                    addressField
 
-            VStack(spacing: 12) {
-                addressField
-
-                if let errorMessage, rejectedAddress == address {
-                    Text(errorMessage)
-                        .font(.system(size: 14))
-                        .foregroundStyle(.negative)
-                        .multilineTextAlignment(.center)
-                        .fixedSize(horizontal: false, vertical: true)
+                    if let errorMessage, rejectedAddress == address {
+                        Text(errorMessage)
+                            .font(.scaled(size: 14))
+                            .foregroundStyle(.negative)
+                            .multilineTextAlignment(.center)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
                 }
+                .padding(.horizontal, 28)
             }
-            .padding(.horizontal, 28)
-
-            Spacer(minLength: 0)
+            .defaultScrollAnchor(.center, for: .alignment)
+            .scrollBounceBehavior(.basedOnSize)
 
             pasteAction
                 .padding(.bottom, 28)
@@ -122,7 +139,7 @@ struct AddWalletFlow: View {
     /// keystrokes can land in one update, for a paste.
     private var addressField: some View {
         TextField("", text: $address, prompt: addressPrompt, axis: .vertical)
-            .font(.system(size: fieldFontSize, weight: .semibold))
+            .font(.scaled(size: fieldFontSize, weight: .semibold))
             .foregroundStyle(Custom.labelPrimary)
             .multilineTextAlignment(.center)
             .lineLimit(1...5)
@@ -341,7 +358,7 @@ struct AddWalletFlow: View {
         accent = Wallet.defaultAccent(for: trimmedAddress)
         withAnimation(.smooth) {
             step = .customize
-            detent = .fraction(0.96)
+            isExpanded = true
         }
     }
 

@@ -10,6 +10,8 @@ struct WalletCustomizer: View {
     @Binding var goalText: String
 
     @FocusState private var goalFieldFocused: Bool
+    @Environment(\.dynamicTypeSize) private var textSize
+    @ScaledMetric(relativeTo: .largeTitle) private var circleSize: CGFloat = 44
 
     private let columns = Array(repeating: GridItem(.flexible(), spacing: 12), count: 6)
 
@@ -25,10 +27,11 @@ struct WalletCustomizer: View {
     var body: some View {
         VStack(spacing: 20) {
             TextField("", text: $name, prompt: namePrompt)
-                .font(.system(size: 26, weight: .semibold))
+                .font(.scaled(size: 26, weight: .semibold))
                 .fontDesign(.rounded)
                 .foregroundStyle(.label)
                 .multilineTextAlignment(.center)
+                .minimumScaleFactor(textSize > .large ? 0.4 : 1)
                 .autocorrectionDisabled()
                 .textInputAutocapitalization(.never)
                 .padding(.vertical, 8)
@@ -57,29 +60,35 @@ struct WalletCustomizer: View {
     }
 
     private var goalRow: some View {
-        HStack(spacing: 14) {
-            Circle()
-                .fill(.cardBackground)
-                .frame(width: 44, height: 44)
-                .overlay {
-                    Image(.iconTarget)
-                        .renderingMode(.template)
-                        .resizable()
-                        .scaledToFit()
-                        .frame(width: 20, height: 20)
+        let labelLayout = textSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
+            : AnyLayout(HStackLayout(spacing: 14))
+
+        return HStack(spacing: 14) {
+            labelLayout {
+                Circle()
+                    .fill(.cardBackground)
+                    .frame(width: circleSize, height: circleSize)
+                    .overlay {
+                        Image(.iconTarget)
+                            .renderingMode(.template)
+                            .resizable()
+                            .scaledToFit()
+                            .frame(width: circleSize * 20 / 44, height: circleSize * 20 / 44)
+                            .foregroundStyle(.label)
+                    }
+                    .accessibilityHidden(true)
+
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Goal")
+                        .font(.scaled(size: 17, weight: .semibold))
                         .foregroundStyle(.label)
+
+                    Text("Track progress toward a target")
+                        .font(.scaled(size: 14))
+                        .foregroundStyle(.secondaryLabel)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
-                .accessibilityHidden(true)
-
-            VStack(alignment: .leading, spacing: 2) {
-                Text("Goal")
-                    .font(.system(size: 17, weight: .semibold))
-                    .foregroundStyle(.label)
-
-                Text("Track progress toward a target")
-                    .font(.system(size: 14))
-                    .foregroundStyle(.secondaryLabel)
-                    .fixedSize(horizontal: false, vertical: true)
             }
 
             Spacer(minLength: 8)
@@ -101,7 +110,7 @@ struct WalletCustomizer: View {
                 .foregroundStyle(Custom.labelTertiary)
 
             TextField("", text: $goalText, prompt: goalPrompt)
-                .font(.system(size: 20, weight: .semibold))
+                .font(.scaled(size: 20, weight: .semibold))
                 .foregroundStyle(.label)
                 .keyboardType(.decimalPad)
                 .tint(.brand)
@@ -126,7 +135,6 @@ struct WalletCustomizer: View {
 
     private var goalPrompt: Text {
         Text("0.00")
-            .font(.system(size: 20, weight: .semibold))
             .foregroundStyle(Custom.labelQuaternary)
     }
 
@@ -157,7 +165,6 @@ struct WalletCustomizer: View {
 
     private var namePrompt: Text {
         Text("Wallet name")
-            .font(.system(size: 26, weight: .semibold))
             .foregroundStyle(Custom.labelQuaternary)
     }
 
@@ -276,7 +283,8 @@ struct SheetConfirmButton: View {
 }
 
 /// The bar at the top of a sheet. Shared so the close button, title and confirm
-/// action stay aligned across every sheet that uses one.
+/// action stay aligned across every sheet that uses one. The title stops growing
+/// early, as the system's own bars do, so it stays between the two buttons.
 struct SheetHeader: View {
     let title: String
     var subtitle: String?
@@ -288,15 +296,16 @@ struct SheetHeader: View {
         ZStack {
             VStack(spacing: 2) {
                 Text(title)
-                    .font(.system(size: 17, weight: .semibold))
+                    .font(.scaled(size: 17, weight: .semibold))
                     .foregroundStyle(.label)
 
                 if let subtitle {
                     Text(subtitle)
-                        .font(.system(size: 14))
+                        .font(.scaled(size: 14))
                         .foregroundStyle(.secondaryLabel)
                 }
             }
+            .dynamicTypeSize(...DynamicTypeSize.accessibility1)
 
             HStack {
                 SheetCloseButton(action: onClose)
@@ -329,9 +338,11 @@ struct CapsuleActionButton: View {
                         .controlSize(.small)
                 }
                 Text(title)
-                    .font(.system(size: 17, weight: .bold))
+                    .font(.scaled(size: 17, weight: .bold))
                     .fontDesign(.rounded)
+                    .lineLimit(1)
             }
+            .fittingTextSize()
             .foregroundStyle(.onAccent)
             .padding(.vertical, 15)
             .padding(.horizontal, 44)

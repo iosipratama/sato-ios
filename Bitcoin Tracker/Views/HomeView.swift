@@ -11,6 +11,7 @@ struct HomeView: View {
     @Environment(ActivityStore.self) private var activity
     @Environment(\.requestReview) private var requestReview
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    @Environment(\.dynamicTypeSize) private var textSize
     @Environment(\.scenePhase) private var scenePhase
 
     @State private var showAddWallet = false
@@ -144,7 +145,9 @@ struct HomeView: View {
                 walletList
             }
         }
-        .safeAreaInset(edge: .bottom) { quoteFooter }
+        .safeAreaInset(edge: .bottom) {
+            if pinsQuote { quoteFooter }
+        }
         .background(.appBackground)
         .navigationTitle("Wallet")
         .navigationBarTitleDisplayMode(.inline)
@@ -237,7 +240,7 @@ struct HomeView: View {
             .id(selectedWallet.persistentModelID)
         } else {
             Text(wallets.isEmpty ? "" : "Select a wallet")
-                .font(.system(size: 17, weight: .semibold))
+                .font(.scaled(size: 17, weight: .semibold))
                 .fontDesign(.rounded)
                 .foregroundStyle(Custom.labelQuaternary)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -320,6 +323,14 @@ struct HomeView: View {
                     }
                 }
             }
+
+            if !pinsQuote {
+                quoteFooter
+                    .padding(.top, 16)
+                    .listRowInsets(EdgeInsets())
+                    .listRowBackground(Color.clear)
+                    .listRowSeparator(.hidden)
+            }
         }
         .listStyle(.plain)
         .contentMargins(.top, 16, for: .scrollContent)
@@ -339,6 +350,12 @@ struct HomeView: View {
             .frame(maxWidth: .infinity)
     }
 
+    /// Larger text makes both the cards and the quote taller, and a pinned quote
+    /// would sit on top of the last wallet. There it follows the list instead.
+    private var pinsQuote: Bool {
+        showsEmptyState ? !textSize.isAccessibilitySize : textSize < .xxLarge
+    }
+
     /// Pinned rather than scrolled: `safeAreaInset` also insets the list content,
     /// so the last card can still be reached.
     private var quoteFooter: some View {
@@ -348,7 +365,7 @@ struct HomeView: View {
                 .accessibilityHidden(true)
 
             Text(Quotes.current)
-                .font(.system(size: 14))
+                .font(.scaled(size: 14))
                 .italic()
                 .multilineTextAlignment(.center)
         }
@@ -356,21 +373,37 @@ struct HomeView: View {
         // and stating it twice is how they drift apart.
         .foregroundStyle(Custom.labelQuaternary)
         .frame(maxWidth: .infinity)
-        .padding(.horizontal, 64)
+        .padding(.horizontal, textSize.isAccessibilitySize ? 24 : 64)
         .padding(.bottom, 8)
         .accessibilityElement(children: .combine)
     }
 
     /// No button of its own: the copy points at the toolbar's plus, which is
     /// where adding a wallet lives everywhere else in the app.
+    @ViewBuilder
     private var emptyState: some View {
+        if textSize.isAccessibilitySize {
+            ScrollView {
+                VStack(spacing: 48) {
+                    emptyMessage
+                    quoteFooter
+                }
+                .padding(.vertical, 24)
+            }
+        } else {
+            emptyMessage
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
+    }
+
+    private var emptyMessage: some View {
         VStack(spacing: 12) {
             Text("No wallets yet")
-                .font(.system(size: 19, weight: .semibold))
+                .font(.scaled(size: 19, weight: .semibold))
                 .foregroundStyle(Custom.labelPrimary)
 
             Text("Tap + to add an address and name it.")
-                .font(.system(size: 16, weight: .light))
+                .font(.scaled(size: 16, weight: .light))
                 .tracking(0.34)
                 .foregroundStyle(Custom.labelSecondary)
                 // A layer opacity in the design, on top of the already
@@ -379,8 +412,7 @@ struct HomeView: View {
         }
         .fontDesign(.rounded)
         .multilineTextAlignment(.center)
-        .padding(.horizontal, 58)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .padding(.horizontal, textSize.isAccessibilitySize ? 24 : 58)
         .accessibilityElement(children: .combine)
         .accessibilityLabel("No wallets yet. Use the Add Wallet button to add an address and name it.")
     }

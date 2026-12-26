@@ -47,7 +47,7 @@ long-term Bitcoin holder. someone who bought and isn't selling. They don't want 
 - **Extended keys (xpub/ypub/zpub):** one per wallet, watch-only. `Derivation/` holds the hand-written crypto (secp256k1, RIPEMD-160, Base58Check, Bech32, BIP 32 public derivation); it's compiled into the app and the `SatoTests` target, which checks it against the BIP 32/44/49/84 vectors and runs on the Mac without the app (`bitrig test -scheme SatoTests`). Private, testnet and multisig keys are refused
 - **ViewModel:** `PortfolioViewModel` drives the home screen. Balances refresh on launch, on pull, and on returning to the app when the last refresh is over five minutes old or failed (`isDueOnReturn`)
 - **Views:** `RootView`, `WelcomeView`, `HomeView`, `WalletDetailView`, `AddWalletFlow`, `AddAddressView`, `WalletCustomizer`, `SettingsView`, `PaywallView`, `DebugView`
-- **Helpers:** `WalletCard`, `AnimatingNumber`, `ProminentCapsuleButton`, `SettingsRow`, `StaleStamp`, `webPage(_:)` (web pages open in the app; App Store and mail links use `openURL`)
+- **Helpers:** `AdaptiveRow` (two ends of a row, stacked at accessibility text sizes), `WalletCard`, `AnimatingNumber`, `ProminentCapsuleButton`, `SettingsRow`, `StaleStamp`, `webPage(_:)` (web pages open in the app; App Store and mail links use `openURL`)
 - **Extensions:** `Color+Extensions` (adaptive palette — every token carries a light and a dark value via `Color(light:dark:)` — plus `cardRadius`/`rowRadius`), `Font+Extensions`, `Double+Bitcoin`
 
 ## Purchases
@@ -75,6 +75,7 @@ Solo workflow, two long-lived branches (remote `origin` on GitHub): `main` is wh
 - Prefer editing existing files over creating new ones
 - No comments unless the WHY is non-obvious
 - No third-party packages — keep it dependency-free
+- Text follows the iPhone's text size: `.font(.scaled(size:weight:))` from `Font+Extensions`, never `.font(.system(size:))`, which is only for symbols drawn inside a shape. Large must look exactly as designed; anything that changes for bigger text is conditional on `dynamicTypeSize`. Balances use `fittingTextSize()` so they step down rather than truncate, and rows stack at accessibility sizes
 - iOS 26 is the reference design; iOS 18 is the floor because it runs on the same iPhones as iOS 17 (XR/XS and later), so going lower gains no devices. iOS 26 APIs (Liquid Glass, scroll edge effects) go behind `#available(iOS 26.0, *)` with a plain iOS 18 fallback that keeps the colour roles, e.g. `softScrollEdge(for:)` and `SheetConfirmButton`
 
 
