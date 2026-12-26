@@ -332,11 +332,12 @@ final class PortfolioViewModel {
         return failed
     }
 
-    /// A single second attempt. On success it clears the error; on failure it
-    /// changes nothing, so a failed retry adds no further noise.
+    /// A single second attempt. The stamp means nothing could be reached, so
+    /// one answer is enough to clear it, as in `refreshBalances`; a retry that
+    /// fails outright changes nothing and adds no further noise.
     private func retryQuietly(_ addresses: [BitcoinAddress]) async {
         let stillFailing = await apply(to: addresses)
-        if stillFailing.isEmpty {
+        if stillFailing.count < addresses.count {
             lastRefreshFailed = false
         }
     }

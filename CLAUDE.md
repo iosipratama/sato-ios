@@ -37,7 +37,7 @@ long-term Bitcoin holder. someone who bought and isn't selling. They don't want 
 - **Sync:** SwiftData mirrors to the user's private CloudKit database (`iCloud.com.iosipratama.BitcoinTracker`), always on, no toggle — iOS Settings › iCloud is the off switch. CloudKit rules apply to every model change: each attribute optional or defaulted, every relationship optional with an inverse, no `@Attribute(.unique)`. Production schema changes are additive only and must be deployed in CloudKit Console before each release that changes the models. `Wallet.addresses` is optional for this reason; read through `addressList`, append through `add(_:)`
 - **Models:** `Wallet` (name, createdAt, optional symbol/accent raw strings, cascade → addresses, `freeLimit`, optional `extendedKey` + address type) and `BitcoinAddress` (address, `balanceSatoshis`, `pendingSatoshis`, lastUpdated, fetchError, optional `derivationChain`/`derivationIndex`). Supporting value types: `AddressBalance`, `Quote`, `FiatCurrency` (29 currencies), `WalletSymbol`, `WalletAccent`, `AppTheme`, `SupportLinks`, `SupportEnvironment`
 - **Services:**
-  - `BitcoinAPIService` — `actor`; fetches on-chain balance from Esplora-compatible explorers, mempool.space first, then mempool.emzy.de and blockstream.info as fallbacks
+  - `BitcoinAPIService` — `actor`; fetches on-chain balance from Esplora-compatible explorers, mempool.space first, then btcscan.org, mempool.emzy.de and blockstream.info as fallbacks (some ISPs block one or more; the last to answer is tried first)
   - `PriceService` — `actor`; fetches BTC price via CoinGecko, 60-second in-memory cache
   - `StoreManager` — `@Observable @MainActor`; the only file that imports StoreKit. One non-consumable (`…​.plus`) lifts the wallet limit
   - `AppLock` — `@Observable @MainActor`; Face ID (device owner authentication) on launch and return from background, plus the app-switcher cover. `PrivacyCover` draws both in its own alert-level `UIWindow` so it sits above sheets
@@ -60,13 +60,13 @@ The listing lives in `appStoreConnect/` and syncs through Bitrig. Edit those fil
 
 ## Git
 
-Solo workflow, one long-lived branch: `main` (remote `origin` on GitHub).
+Solo workflow, two long-lived branches (remote `origin` on GitHub): `main` is what has been released or submitted, `develop` is where work in progress collects for the next release.
 
-- **Small fixes** go straight to `main`.
-- **Big work** goes on a short-lived feature branch off `main`, merged back when done, then deleted.
-- **Push** `main` and any new tags to GitHub at the end of every session: `git push origin main --follow-tags`.
+- **Work** goes on a short-lived branch off `develop` (`feature/…`, `fix/…`), comes back through a pull request into `develop`, then the branch is deleted. Pull requests default to `main` on GitHub, so set the base to `develop`.
+- **Releases:** merge `develop` into `main` when a version is ready to submit, and build and tag from `main`.
+- **Push** `develop`, `main` and any new tags to GitHub at the end of every session: `git push origin develop main --follow-tags`.
 - **Release tags.** Every App Store submission gets an annotated tag, per platform, at the commit that was built: `ios/1.0`, `ios/1.3`, `mac/1.0.3`, and so on. The message carries the date, e.g. `git tag -a ios/1.4 <commit> -m "Sato 1.4 (build 2) for iOS, uploaded 2026-12-01, submitted 2026-12-01"`. If the build is rejected and a new build is submitted, move the tag to the new build (`git tag -fa`, then `git push origin -f <tag>`) and say so in its message. The tagged commit is the last one before the upload; when the commits between the code that was built and that one only touched the listing, docs or the recorded build number, the message names the last code commit. Bitrig records the build number App Store Connect assigned in a "Record build N of X.Y" commit, sometimes just after the upload — when that commit is the only thing after the built code, tag it.
-- **Hotfixes** for a critical bug in a released version: branch from its tag (`git switch -c hotfix/ios-1.1.1 ios/1.1`), bump `MARKETING_VERSION`, fix, submit, tag `ios/1.1.1` on the branch, merge the branch into `main`, delete it, push.
+- **Hotfixes** for a critical bug in a released version: branch from its tag (`git switch -c hotfix/ios-1.1.1 ios/1.1`), bump `MARKETING_VERSION`, fix, submit, tag `ios/1.1.1` on the branch, merge the branch into `main` and `develop`, delete it, push.
 
 ## Key conventions
 
