@@ -213,6 +213,9 @@ struct HomeView: View {
         // start with a full scan, not this device's memory of the last one.
         if let key = wallet.parsedKey { KeyScanLog.forget(key) }
         modelContext.delete(wallet)
+        // Not left to autosave: an app closed moments later would bring the
+        // wallet back.
+        try? modelContext.save()
         pruneActivity()
     }
 
