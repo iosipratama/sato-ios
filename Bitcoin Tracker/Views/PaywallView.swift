@@ -25,6 +25,7 @@ struct PaywallView: View {
         .safeAreaInset(edge: .bottom) { purchaseBar }
         .background(Custom.backgroundBase)
         .webPage($page)
+        .onAppear { store.clearMessage() }
         .onChange(of: store.isUnlocked) { _, unlocked in
             if unlocked { dismiss() }
         }
@@ -123,6 +124,25 @@ struct PaywallView: View {
         .padding(.bottom, 24)
     }
 
+    /// The label keeps its place under the spinner, so the row doesn't shift.
+    private var restoreButton: some View {
+        Button {
+            Task { await store.restore() }
+        } label: {
+            Text("Restore")
+                .opacity(store.isRestoring ? 0 : 1)
+                .overlay {
+                    if store.isRestoring {
+                        ProgressView()
+                            .controlSize(.small)
+                            .tint(Custom.labelSecondary)
+                    }
+                }
+        }
+        .disabled(store.isRestoring || store.isPurchasing)
+        .accessibilityLabel(store.isRestoring ? "Restoring purchase" : "Restore purchase")
+    }
+
     private var footerLinks: some View {
         HStack(spacing: 32) {
             Group {
@@ -130,8 +150,7 @@ struct PaywallView: View {
                     .accessibilityAddTraits(.isLink)
                 Button("Privacy") { page = SupportLinks.privacy }
                     .accessibilityAddTraits(.isLink)
-                Button("Restore") { Task { await store.restore() } }
-                    .disabled(store.isRestoring)
+                restoreButton
             }
             // Small type, so the touch area reaches past the text.
             .contentShape(.rect.inset(by: -14))
