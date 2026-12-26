@@ -8,6 +8,7 @@ struct HomeView: View {
     @Environment(PortfolioViewModel.self) private var viewModel
     @Environment(StoreManager.self) private var store
     @Environment(WidgetRouter.self) private var router
+    @Environment(ActivityStore.self) private var activity
     @Environment(\.requestReview) private var requestReview
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Environment(\.scenePhase) private var scenePhase
@@ -25,7 +26,6 @@ struct HomeView: View {
     @State private var knownWalletCount: Int?
 
     #if DEBUG
-    @Environment(ActivityStore.self) private var activity
     @AppStorage(AppStorageKey.forcesEmptyState) private var forcesEmptyState = false
     #endif
 
@@ -213,6 +213,17 @@ struct HomeView: View {
         // start with a full scan, not this device's memory of the last one.
         if let key = wallet.parsedKey { KeyScanLog.forget(key) }
         modelContext.delete(wallet)
+        // Not left to autosave: an app closed moments later would bring the
+        // wallet back.
+        try? modelContext.save()
+        pruneActivity()
+    }
+
+    /// Asks the store rather than the query, which can still be empty on a cold
+    /// launch and would read as every wallet having been deleted.
+    private func pruneActivity() {
+        guard let remaining = try? modelContext.fetch(FetchDescriptor<Wallet>()) else { return }
+        activity.prune(keeping: remaining)
     }
 
     /// With two columns there is always room for a wallet, and an empty right
@@ -265,6 +276,7 @@ struct HomeView: View {
         }
         #endif
         await viewModel.refreshBalances(wallets: wallets)
+        pruneActivity()
         WidgetBridge.publish(context: modelContext, formatter: viewModel.formatter)
     }
 

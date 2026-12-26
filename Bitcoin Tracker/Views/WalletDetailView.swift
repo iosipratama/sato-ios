@@ -298,6 +298,7 @@ struct WalletDetailView: View {
     private func deleteAddress(_ address: BitcoinAddress) {
         wallet.addresses?.removeAll { $0.id == address.id }
         modelContext.delete(address)
+        try? modelContext.save()
     }
 }
 
