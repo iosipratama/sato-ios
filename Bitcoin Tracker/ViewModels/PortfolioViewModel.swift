@@ -122,8 +122,7 @@ final class PortfolioViewModel {
 
     init() {
         let defaults = UserDefaults.standard
-        selectedCurrency = defaults.string(forKey: Key.currency)
-            .flatMap(FiatCurrency.init(rawValue:)) ?? .usd
+        selectedCurrency = Self.launchCurrency(in: defaults)
         showFiat = defaults.object(forKey: Key.showFiat) as? Bool ?? true
         showSatoshi = defaults.object(forKey: Key.showSatoshi) as? Bool ?? false
         flipToHideBalance = defaults.bool(forKey: Key.flipToHide)
@@ -140,6 +139,42 @@ final class PortfolioViewModel {
             self?.flipReadout = "z \(z) · \(isFaceDown ? "face down" : "not face down")"
         }
         #endif
+    }
+
+    /// The saved currency, or the one to start with when none is saved.
+    private static func launchCurrency(in defaults: UserDefaults) -> FiatCurrency {
+        #if DEBUG
+        // App Store screenshots are in dollars whatever the simulator's region
+        // or saved currency.
+        if ScreenshotScene.current != nil { return .usd }
+        #endif
+
+        if let saved = defaults.string(forKey: Key.currency).flatMap(FiatCurrency.init(rawValue:)) {
+            return saved
+        }
+
+        // Up to 1.4 a currency was saved only when someone changed it, so
+        // anyone past Welcome with none saved has been seeing dollars.
+        let isExistingUser = defaults.bool(forKey: AppStorageKey.hasCompletedWelcome)
+        return isExistingUser ? .usd : FiatCurrency.starting(for: .current)
+    }
+
+    /// Saves the starting currency, so it doesn't follow the phone when its
+    /// region changes. Called once the app is on screen rather than from
+    /// `init`: iCloud can launch it in the background before the first unlock
+    /// after a restart, when saved settings may read as empty, and saving a
+    /// guess then would replace the currency someone picked.
+    func saveStartingCurrency() {
+        #if DEBUG
+        if ScreenshotScene.current != nil { return }
+        #endif
+
+        let defaults = UserDefaults.standard
+        let currency = Self.launchCurrency(in: defaults)
+        if selectedCurrency != currency { selectedCurrency = currency }
+        if defaults.string(forKey: Key.currency) != currency.rawValue {
+            defaults.set(currency.rawValue, forKey: Key.currency)
+        }
     }
 
     // MARK: - Flip to hide

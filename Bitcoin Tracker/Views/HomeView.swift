@@ -91,8 +91,9 @@ struct HomeView: View {
     }
 
     #if DEBUG && targetEnvironment(simulator)
-    /// A fresh simulator opens on the screenshot set, in dark, so App Store
-    /// captures need no setup. Once per simulator, and never over real wallets.
+    /// A fresh simulator opens on the screenshot set, in dark and in dollars,
+    /// so App Store captures need no setup. Once per simulator, and never over
+    /// real wallets.
     private func seedSampleWalletsOnce() {
         let key = "debugDidSeedSampleWallets"
         guard ScreenshotScene.current == nil, !UserDefaults.standard.bool(forKey: key) else { return }
@@ -103,6 +104,7 @@ struct HomeView: View {
 
         UserDefaults.standard.set(true, forKey: ScreenshotScene.demoBalancesKey)
         viewModel.theme = .dark
+        viewModel.selectedCurrency = .usd
         let seeded = SampleWallet.replaceAll(in: modelContext, demo: true)
         for (wallet, sample) in zip(seeded, SampleWallet.all) {
             activity.seed(wallet, items: SampleWallet.demoActivity(for: sample))

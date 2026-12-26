@@ -48,6 +48,13 @@
 			);
 			target = 4EC1FA202F484800002D5D0D /* Sato Widgets */;
 		};
+		4ECFEBA330DF81B700A45A3B /* Exceptions for "Shared" folder in "SatoTests" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				FiatCurrency.swift,
+			);
+			target = 4E8B37FC30C2B501002B636B /* SatoTests */;
+		};
 /* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -68,6 +75,9 @@
 		};
 		4EC1FA102F484800002D5D0D /* Shared */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				4ECFEBA330DF81B700A45A3B /* Exceptions for "Shared" folder in "SatoTests" target */,
+			);
 			path = Shared;
 			sourceTree = "<group>";
 		};
