@@ -86,6 +86,19 @@ final class ActivityStore {
         }
     }
 
+    /// Drops the history of anything no longer tracked, so a deleted wallet
+    /// leaves no addresses or transactions behind on the device. Works from
+    /// what remains rather than what went, which also covers a wallet deleted
+    /// on another device.
+    func prune(keeping wallets: [Wallet]) {
+        let current = Set(wallets.map(Self.key(for:)))
+        let kept = entries.filter { current.contains($0.key) }
+        failedKeys.formIntersection(current)
+        guard kept.count < entries.count else { return }
+        entries = kept
+        save()
+    }
+
     #if DEBUG
     /// Screenshot mode's history, marked fresh so opening the wallet doesn't
     /// replace it with the network's.
