@@ -45,7 +45,7 @@ long-term Bitcoin holder. someone who bought and isn't selling. They don't want 
   - `ReviewPrompt` — decides whether the app has earned the right to ask for a review
   - `AddressScanner` — finds an extended key's used addresses (gap limit 20; a lighter lookahead on routine refreshes, the full gap at most daily, tracked on-device by `KeyScanLog`). Found addresses are stored as ordinary `BitcoinAddress` rows tagged with chain and index, so totals, activity and the widget read them unchanged; spent ones (`isSpentDerived`) are hidden and rechecked daily
 - **Extended keys (xpub/ypub/zpub):** one per wallet, watch-only. `Derivation/` holds the hand-written crypto (secp256k1, RIPEMD-160, Base58Check, Bech32, BIP 32 public derivation); it's compiled into the app and the `SatoTests` target, which checks it against the BIP 32/44/49/84 vectors and runs on the Mac without the app (`bitrig test -scheme SatoTests`). Private, testnet and multisig keys are refused
-- **ViewModel:** `PortfolioViewModel` drives the home screen
+- **ViewModel:** `PortfolioViewModel` drives the home screen. Balances refresh on launch, on pull, and on returning to the app when the last refresh is over five minutes old or failed (`isDueOnReturn`)
 - **Views:** `RootView`, `WelcomeView`, `HomeView`, `WalletDetailView`, `AddWalletFlow`, `AddAddressView`, `WalletCustomizer`, `SettingsView`, `PaywallView`, `DebugView`
 - **Helpers:** `WalletCard`, `AnimatingNumber`, `ProminentCapsuleButton`, `SettingsRow`, `StaleStamp`
 - **Extensions:** `Color+Extensions` (adaptive palette — every token carries a light and a dark value via `Color(light:dark:)` — plus `cardRadius`/`rowRadius`), `Font+Extensions`, `Double+Bitcoin`

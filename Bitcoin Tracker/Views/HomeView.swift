@@ -10,6 +10,7 @@ struct HomeView: View {
     @Environment(WidgetRouter.self) private var router
     @Environment(\.requestReview) private var requestReview
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    @Environment(\.scenePhase) private var scenePhase
 
     @State private var showAddWallet = false
     @State private var showSettings = false
@@ -81,6 +82,10 @@ struct HomeView: View {
             }
             #endif
             await refresh()
+        }
+        .onChange(of: scenePhase) { _, phase in
+            guard phase == .active, viewModel.isDueOnReturn else { return }
+            Task { await refresh() }
         }
     }
 
