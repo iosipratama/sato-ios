@@ -7,6 +7,7 @@ struct SettingsView: View {
     @Environment(StoreManager.self) private var store
     @Environment(AppLock.self) private var lock
 
+    @State private var page: URL?
     @State private var mailUnavailable = false
     @State private var copiedAddress = 0
     @State private var restoreOutcome: String?
@@ -400,11 +401,16 @@ struct SettingsView: View {
                 .font(.system(size: 13))
                 .foregroundStyle(.secondaryLabel)
 
-            Link(destination: SupportLinks.designer) {
+            Button {
+                page = SupportLinks.designer
+            } label: {
                 Text("mekarya")
                     .font(.system(size: 13, weight: .semibold))
                     .foregroundStyle(.label)
             }
+            .buttonStyle(.plain)
+            .accessibilityAddTraits(.isLink)
+            .webPage($page)
 
             Text("2026 Sato. \(appVersion)")
                 .font(.system(size: 12))

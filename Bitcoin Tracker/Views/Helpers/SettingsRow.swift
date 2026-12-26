@@ -105,17 +105,17 @@ struct SettingsRow<Trailing: View>: View {
     }
 }
 
-/// A row that opens a URL, with the chevron the design shows.
+/// A row that opens a web page inside the app, with the chevron the design shows.
 struct SettingsLinkRow: View {
     let icon: ImageResource
     let title: String
     let url: URL
 
-    @Environment(\.openURL) private var openURL
+    @State private var page: URL?
 
     var body: some View {
         Button {
-            openURL(url)
+            page = url
         } label: {
             SettingsRow(icon: icon, title: title) {
                 Image(systemName: "chevron.right")
@@ -124,5 +124,7 @@ struct SettingsLinkRow: View {
             }
         }
         .buttonStyle(.plain)
+        .accessibilityAddTraits(.isLink)
+        .webPage($page)
     }
 }
