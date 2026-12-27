@@ -951,7 +951,7 @@
         "violenceRealistic": "NONE",
         "violenceRealisticProlongedGraphicOrSadistic": "NONE"
       },
-      "id": "71a52d70-fc93-403d-8b5e-505c421299f4",
+      "id": "d6b29a7f-337a-41c7-84a3-762469f71347",
       "type": "ageRatingDeclarations"
     },
     "app": {
@@ -967,7 +967,7 @@
         "primaryCategory": "FINANCE",
         "secondaryCategory": "UTILITIES"
       },
-      "id": "71a52d70-fc93-403d-8b5e-505c421299f4",
+      "id": "d6b29a7f-337a-41c7-84a3-762469f71347",
       "type": "appInfos"
     },
     "appInfoLocalization:en-US": {
@@ -976,43 +976,43 @@
         "privacyPolicyUrl": "https://mekarya.studio/privacy/sato",
         "subtitle": "Watch Bitcoin wallets, no keys"
       },
-      "id": "747eb625-9f6c-42fc-a784-35c0d5061ee2",
+      "id": "25751b24-608f-4541-b394-b2cd712f2737",
       "type": "appInfoLocalizations"
     },
-    "appStoreReviewDetail:IOS:1.4": {
+    "appStoreReviewDetail:IOS:1.5": {
       "fields": {
         "contactEmail": "pratamaiosi@gmail.com",
         "contactFirstName": "Iosi",
         "contactLastName": "Pratama Putra",
         "contactPhone": "+6285121965123",
         "demoAccountRequired": false,
-        "notes": "Sato is a read-only (\"watch-only\") Bitcoin tracker. It holds no private keys, cannot send or receive funds, and has no trading, exchange or custody features. There is no account system and no sign-in, so no demo account is needed.\n\nTo try the app:\n1. Tap Continue on the welcome screen, then tap + to add a wallet.\n2. Add a public Bitcoin address: copy one, then tap Paste. Or tap the grey \"Paste an address to watch\" text and paste or type the address there, then press Return. A well-known public address with a balance you can use for testing: 1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa\n3. Give the wallet any name and tap the checkmark.\n4. Pull to refresh to re-fetch the balance and price.\n5. Settings lets you switch the fiat currency, hide fiat, show amounts in satoshis, and choose the theme.\n\nAdded in 1.1:\n- Goals: open a wallet, tap the ••• menu, choose Customize, switch on Goal and enter a BTC amount. Progress shows on the wallet and on the Home list.\n- Home Screen widgets: touch and hold the Home Screen, tap Edit > Add Widget, and search for Sato. There are two small widgets, Wallet and Goal. Touch and hold a widget and choose Edit Widget to pick a wallet; tapping the widget opens that wallet in the app.\n- Flip to hide: turn on Settings > Flip-to-Hide Balance, then place the iPhone face down to hide balances. They stay hidden when it is picked up; placing it face down again shows them.\n- Light theme: Settings > Theme (Automatic, Light, Dark).\n\nNew in 1.2:\n- App lock: Settings > Face ID (Touch ID on devices with Touch ID, Passcode on devices with neither). Once on, Sato asks to unlock when it opens and when you return to it; the device passcode works whenever biometrics fail. It is off by default.\n- Hide in app switcher: Settings > Hide in app switcher blurs Sato while it is in the app switcher. Off by default.\n\nData sources: on-chain balances come from public Esplora block explorers (mempool.space and mirrors); the BTC price comes from CoinGecko. Both are public, unauthenticated endpoints. Wallet names and addresses are stored only on the device.\n\nIn-app purchase: Sato Plus is a one-time non-consumable that lifts the one-wallet limit. The paywall appears when adding a second wallet: after creating the first wallet, tap + again. Restore Purchase is in Settings."
+        "notes": "Sato is a read-only (\"watch-only\") Bitcoin tracker. It holds no private keys, cannot send or receive funds, and has no trading, exchange or custody features. There is no account system and no sign-in, so no demo account is needed.\n\nTo try the app:\n1. Tap Continue on the welcome screen, then tap + to add a wallet.\n2. Add a public Bitcoin address: copy one, then tap Paste. Or tap the grey \"Paste an address to watch\" text and paste or type the address there, then press Return. A well-known public address with a balance you can use for testing: 1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa\n3. Give the wallet any name and tap the checkmark.\n4. Pull to refresh to re-fetch the balance and price.\n5. Settings lets you switch the fiat currency, hide fiat, show amounts in satoshis, and choose the theme.\n\nAdded in 1.1:\n- Goals: open a wallet, tap the ••• menu, choose Customize, switch on Goal and enter a BTC amount. Progress shows on the wallet and on the Home list.\n- Home Screen widgets: touch and hold the Home Screen, tap Edit > Add Widget, and search for Sato. There are two small widgets, Wallet and Goal. Touch and hold a widget and choose Edit Widget to pick a wallet; tapping the widget opens that wallet in the app.\n- Flip to hide: turn on Settings > Flip-to-Hide Balance, then place the iPhone face down to hide balances. They stay hidden when it is picked up; placing it face down again shows them.\n- Light theme: Settings > Theme (Automatic, Light, Dark).\n\nNew in 1.2:\n- App lock: Settings > Face ID (Touch ID on devices with Touch ID, Passcode on devices with neither). Once on, Sato asks to unlock when it opens and when you return to it; the device passcode works whenever biometrics fail. It is off by default.\n- Hide in app switcher: Settings > Hide in app switcher blurs Sato while it is in the app switcher. Off by default.\n\nNew in 1.4:\n- Extended public keys: paste an xpub, ypub or zpub instead of an address and Sato finds the wallet's used addresses. Watch-only; private keys are refused.\n\nNew in 1.5:\n- Text follows the device's text size setting (Settings > Accessibility > Display & Text Size > Larger Text), in the app and the widgets.\n- Balances refresh when you return to the app after more than five minutes.\n- A new install starts in the currency of the device's region. It can be changed in Settings.\n- Privacy, Terms and other web links open inside the app.\n\nData sources: on-chain balances come from public Esplora block explorers (mempool.space and mirrors); the BTC price comes from CoinGecko. Both are public, unauthenticated endpoints. Wallet names and addresses are stored on the device and sync through the user's own private iCloud (CloudKit) database; there is no server of ours.\n\nIn-app purchase: Sato Plus is a one-time non-consumable that lifts the one-wallet limit. The paywall appears when adding a second wallet: after creating the first wallet, tap + again. Restore Purchase is in Settings."
       },
-      "id": "e4913fc8-0408-4f74-be1e-cc4a6e23942d",
+      "id": "1bf7de4d-33d7-4792-9e0e-aeacf319fb25",
       "type": "appStoreReviewDetails"
     },
-    "appStoreVersion:IOS:1.4": {
+    "appStoreVersion:IOS:1.5": {
       "fields": {
         "copyright": "2026 Iosi Pratama Putra",
         "releaseType": "AFTER_APPROVAL",
-        "versionString": "1.4"
+        "versionString": "1.5"
       },
-      "id": "f1826e2c-16c9-493b-8cdc-0ebded9087c3",
+      "id": "facb412e-5c42-4264-bf29-5d618f7eefd0",
       "type": "appStoreVersions"
     },
-    "appStoreVersionLocalization:IOS:1.4:en-US": {
+    "appStoreVersionLocalization:IOS:1.5:en-US": {
       "fields": {
         "description": "Sato is a calm, watch-only bitcoin tracker. See what you've saved without the noise.\n\nPaste a public address or xpub and see your balance. No account. No seed phrase. No private keys. Sato can only look. It can never move your bitcoin.\n\nWHY SATO\n\nBitcoin goes up and down in dollars, and most apps make you feel every swing: charts, alerts, red numbers. But bitcoin tends to reward the people who do nothing. Sato is made for that. Open it now and then, see where you stand, close it again.\n\nWHAT YOU CAN DO\n\n- Track several wallets, each with one or more addresses\n- Paste an xpub, ypub or zpub to follow a whole wallet, new addresses included\n- Organize by goal, like a house, college, or retirement, with your own icon and color\n- See balances in BTC or sats\n- Show value in 29 currencies, or hide fiat completely\n- See pending amounts separately, so nothing surprises you\n- Use Legacy, SegWit, and Taproot addresses\n\nPRIVATE BY DESIGN\n\nNo account, no analytics, no servers of our own. Your wallets stay on your phone and sync through your own private iCloud. Sato only asks public block explorers for balances and a price service for exchange rates. Nothing identifies you, because there's nothing to identify.\n\nSATO PLUS\n\nSato is free with one wallet. A single one-time purchase — never a subscription — unlocks as many wallets as you like.",
         "keywords": "savings,goal,sats,satoshi,address,balance,hodl,stack,fiat,currency,private,crypto,widget,target",
         "marketingUrl": "https://mekarya.studio/apps/sato",
         "promotionalText": "For long-term bitcoin holders saving for the future, Sato gives you peace, not price alerts or meme coins.",
         "supportUrl": "https://mekarya.studio/support/sato",
-        "whatsNew": "watch your whole wallet\npaste your xpub and sato finds all its addresses, even the new ones. it can see your bitcoin, never spend it.\n\ndelete from inside a wallet\ntap ⋯ to remove a wallet, right where you are.\n\nsteadier on slow internet\nyour balance and activity load more reliably, even on a weak connection."
+        "whatsNew": "text at your size\nsato now follows your iphone's text size, in the app and in the widgets.\n\nfresh when you come back\nreturn to sato after a few minutes and your balance updates on its own.\n\nstarts in your currency\nnew to sato? it opens in your local currency. already here? nothing changes.\n\nsteadier on more networks\none more place to check your balance, for when a network blocks the others.\n\nsmall fixes\nthe links on the sato plus screen work again. the \"updated ago\" label no longer gets stuck. deleted wallets stay deleted."
       },
-      "id": "efff2bfc-2f23-4e3d-a890-5a33252ae3a4",
+      "id": "895a9ccb-91c5-46f7-be78-ef7667c4117a",
       "type": "appStoreVersionLocalizations"
     },
-    "appStoreVersionPlacementGroup:IOS:1.4:en-US:APP_SCREENSHOT:IPAD_13_PROFILE": {
+    "appStoreVersionPlacementGroup:IOS:1.5:en-US:APP_SCREENSHOT:IPAD_13_PROFILE": {
       "fields": {
         "appScreenshot": [
           {
@@ -1042,10 +1042,10 @@
           }
         ]
       },
-      "id": "efff2bfc-2f23-4e3d-a890-5a33252ae3a4",
+      "id": "895a9ccb-91c5-46f7-be78-ef7667c4117a",
       "type": "appAssetLibraryPlacements"
     },
-    "appStoreVersionPlacementGroup:IOS:1.4:en-US:APP_SCREENSHOT:IPHONE_DYNAMIC_ISLAND_LARGE_PROFILE": {
+    "appStoreVersionPlacementGroup:IOS:1.5:en-US:APP_SCREENSHOT:IPHONE_DYNAMIC_ISLAND_LARGE_PROFILE": {
       "fields": {
         "appScreenshot": [
           {
@@ -1085,7 +1085,7 @@
           }
         ]
       },
-      "id": "efff2bfc-2f23-4e3d-a890-5a33252ae3a4",
+      "id": "895a9ccb-91c5-46f7-be78-ef7667c4117a",
       "type": "appAssetLibraryPlacements"
     },
     "availability": {
