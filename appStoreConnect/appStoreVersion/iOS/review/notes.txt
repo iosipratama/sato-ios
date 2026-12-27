@@ -17,6 +17,15 @@ New in 1.2:
 - App lock: Settings > Face ID (Touch ID on devices with Touch ID, Passcode on devices with neither). Once on, Sato asks to unlock when it opens and when you return to it; the device passcode works whenever biometrics fail. It is off by default.
 - Hide in app switcher: Settings > Hide in app switcher blurs Sato while it is in the app switcher. Off by default.
 
-Data sources: on-chain balances come from public Esplora block explorers (mempool.space and mirrors); the BTC price comes from CoinGecko. Both are public, unauthenticated endpoints. Wallet names and addresses are stored only on the device.
+New in 1.4:
+- Extended public keys: paste an xpub, ypub or zpub instead of an address and Sato finds the wallet's used addresses. Watch-only; private keys are refused.
+
+New in 1.5:
+- Text follows the device's text size setting (Settings > Accessibility > Display & Text Size > Larger Text), in the app and the widgets.
+- Balances refresh when you return to the app after more than five minutes.
+- A new install starts in the currency of the device's region. It can be changed in Settings.
+- Privacy, Terms and other web links open inside the app.
+
+Data sources: on-chain balances come from public Esplora block explorers (mempool.space and mirrors); the BTC price comes from CoinGecko. Both are public, unauthenticated endpoints. Wallet names and addresses are stored on the device and sync through the user's own private iCloud (CloudKit) database; there is no server of ours.
 
 In-app purchase: Sato Plus is a one-time non-consumable that lifts the one-wallet limit. The paywall appears when adding a second wallet: after creating the first wallet, tap + again. Restore Purchase is in Settings.

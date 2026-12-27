@@ -1,8 +1,14 @@
-watch your whole wallet
-paste your xpub and sato finds all its addresses, even the new ones. it can see your bitcoin, never spend it.
+text at your size
+sato now follows your iphone's text size, in the app and in the widgets.
 
-delete from inside a wallet
-tap ⋯ to remove a wallet, right where you are.
+fresh when you come back
+return to sato after a few minutes and your balance updates on its own.
 
-steadier on slow internet
-your balance and activity load more reliably, even on a weak connection.
+starts in your currency
+new to sato? it opens in your local currency. already here? nothing changes.
+
+steadier on more networks
+one more place to check your balance, for when a network blocks the others.
+
+small fixes
+the links on the sato plus screen work again. the "updated ago" label no longer gets stuck. deleted wallets stay deleted.
