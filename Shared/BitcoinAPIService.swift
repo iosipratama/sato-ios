@@ -117,9 +117,12 @@ actor BitcoinAPIService {
 
     /// mempool.space is the primary. The rest serve the identical Esplora API and
     /// exist because some ISPs and networks block block-explorer domains outright;
-    /// without a fallback the app is simply dead on those connections.
+    /// without a fallback the app is simply dead on those connections. Which ones
+    /// are blocked varies by network, so a host that fails on one still earns its
+    /// place: whichever answered last is tried first from then on.
     private static let endpoints = [
         "https://mempool.space/api",
+        "https://btcscan.org/api",
         "https://mempool.emzy.de/api",
         "https://blockstream.info/api",
     ]

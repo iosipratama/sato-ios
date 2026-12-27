@@ -27,6 +27,20 @@ final class PortfolioViewModel {
     /// How long to wait before the one quiet retry. Most transport failures are
     /// transient, so the calmest fix is the one nobody sees.
     private static let retryDelay = Duration.seconds(3)
+
+    /// Long enough that hopping between apps to copy an address stays quiet.
+    private static let returnRefreshInterval: TimeInterval = 5 * 60
+
+    private var lastRefreshStarted: Date?
+
+    /// Whether coming back to the app should fetch again. A failed refresh is
+    /// retried on any return, so its stamp doesn't outlive the bad connection.
+    /// False before the first refresh, which belongs to the launch.
+    var isDueOnReturn: Bool {
+        guard let lastRefreshStarted else { return false }
+        return lastRefreshFailed || lastRefreshStarted.addingTimeInterval(Self.returnRefreshInterval) < .now
+    }
+
     var prices: [String: Double] = [:]
 
     var selectedCurrency: FiatCurrency {
@@ -108,8 +122,7 @@ final class PortfolioViewModel {
 
     init() {
         let defaults = UserDefaults.standard
-        selectedCurrency = defaults.string(forKey: Key.currency)
-            .flatMap(FiatCurrency.init(rawValue:)) ?? .usd
+        selectedCurrency = Self.launchCurrency(in: defaults)
         showFiat = defaults.object(forKey: Key.showFiat) as? Bool ?? true
         showSatoshi = defaults.object(forKey: Key.showSatoshi) as? Bool ?? false
         flipToHideBalance = defaults.bool(forKey: Key.flipToHide)
@@ -126,6 +139,42 @@ final class PortfolioViewModel {
             self?.flipReadout = "z \(z) · \(isFaceDown ? "face down" : "not face down")"
         }
         #endif
+    }
+
+    /// The saved currency, or the one to start with when none is saved.
+    private static func launchCurrency(in defaults: UserDefaults) -> FiatCurrency {
+        #if DEBUG
+        // App Store screenshots are in dollars whatever the simulator's region
+        // or saved currency.
+        if ScreenshotScene.current != nil { return .usd }
+        #endif
+
+        if let saved = defaults.string(forKey: Key.currency).flatMap(FiatCurrency.init(rawValue:)) {
+            return saved
+        }
+
+        // Up to 1.4 a currency was saved only when someone changed it, so
+        // anyone past Welcome with none saved has been seeing dollars.
+        let isExistingUser = defaults.bool(forKey: AppStorageKey.hasCompletedWelcome)
+        return isExistingUser ? .usd : FiatCurrency.starting(for: .current)
+    }
+
+    /// Saves the starting currency, so it doesn't follow the phone when its
+    /// region changes. Called once the app is on screen rather than from
+    /// `init`: iCloud can launch it in the background before the first unlock
+    /// after a restart, when saved settings may read as empty, and saving a
+    /// guess then would replace the currency someone picked.
+    func saveStartingCurrency() {
+        #if DEBUG
+        if ScreenshotScene.current != nil { return }
+        #endif
+
+        let defaults = UserDefaults.standard
+        let currency = Self.launchCurrency(in: defaults)
+        if selectedCurrency != currency { selectedCurrency = currency }
+        if defaults.string(forKey: Key.currency) != currency.rawValue {
+            defaults.set(currency.rawValue, forKey: Key.currency)
+        }
     }
 
     // MARK: - Flip to hide
@@ -209,6 +258,7 @@ final class PortfolioViewModel {
     func refreshBalances(wallets: [Wallet]) async {
         guard !isLoading else { return }
         isLoading = true
+        lastRefreshStarted = .now
         defer { isLoading = false }
 
         await refreshPrices()
@@ -332,11 +382,12 @@ final class PortfolioViewModel {
         return failed
     }
 
-    /// A single second attempt. On success it clears the error; on failure it
-    /// changes nothing, so a failed retry adds no further noise.
+    /// A single second attempt. The stamp means nothing could be reached, so
+    /// one answer is enough to clear it, as in `refreshBalances`; a retry that
+    /// fails outright changes nothing and adds no further noise.
     private func retryQuietly(_ addresses: [BitcoinAddress]) async {
         let stillFailing = await apply(to: addresses)
-        if stillFailing.isEmpty {
+        if stillFailing.count < addresses.count {
             lastRefreshFailed = false
         }
     }

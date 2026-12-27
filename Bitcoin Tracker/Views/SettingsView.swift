@@ -7,10 +7,15 @@ struct SettingsView: View {
     @Environment(StoreManager.self) private var store
     @Environment(AppLock.self) private var lock
 
+    @Environment(\.dynamicTypeSize) private var textSize
+
+    @State private var page: URL?
     @State private var mailUnavailable = false
     @State private var copiedAddress = 0
     @State private var restoreOutcome: String?
     @State private var restoreSucceeded = 0
+
+    @ScaledMetric(relativeTo: .largeTitle) private var appIconSize: CGFloat = 45
 
     private var appVersion: String { "v\(SupportEnvironment.appVersion)" }
 
@@ -108,8 +113,8 @@ struct SettingsView: View {
                         }
                     }
                 } label: {
-                    SettingsRow(icon: .iconGlobe, title: "Select currency") {
-                        pickerValue(currency.wrappedValue.displayName)
+                    SettingsRow(icon: .iconGlobe, title: "Select currency", value: currency.wrappedValue.displayName) {
+                        pickerChevron
                     }
                 }
                 .buttonStyle(.plain)
@@ -182,8 +187,8 @@ struct SettingsView: View {
                     }
                 }
             } label: {
-                SettingsRow(icon: .iconTheme, title: "Theme") {
-                    pickerValue(theme.wrappedValue.displayName)
+                SettingsRow(icon: .iconTheme, title: "Theme", value: theme.wrappedValue.displayName) {
+                    pickerChevron
                 }
             }
             .buttonStyle(.plain)
@@ -192,18 +197,11 @@ struct SettingsView: View {
         }
     }
 
-    /// The trailing side of a row that opens a menu: the current choice and
-    /// the glyph that says it can be changed.
-    private func pickerValue(_ text: String) -> some View {
-        HStack(spacing: 5) {
-            Text(text)
-                .font(.system(size: 17))
-                .foregroundStyle(.label)
-
-            Image(systemName: "chevron.up.chevron.down")
-                .font(.system(size: 12, weight: .semibold))
-                .foregroundStyle(.tertiaryLabel)
-        }
+    /// Marks a row that opens a menu: its value can be changed.
+    private var pickerChevron: some View {
+        Image(systemName: "chevron.up.chevron.down")
+            .font(.scaled(size: 12, weight: .semibold))
+            .foregroundStyle(.tertiaryLabel)
     }
 
     private var supportSection: some View {
@@ -212,7 +210,7 @@ struct SettingsView: View {
             ShareLink(item: SupportLinks.appStore) {
                 SettingsRow(icon: .iconShareRight, title: "Share with friends") {
                     Image(systemName: "chevron.right")
-                        .font(.system(size: 14, weight: .semibold))
+                        .font(.scaled(size: 14, weight: .semibold))
                         .foregroundStyle(.tertiaryLabel)
                 }
             }
@@ -225,7 +223,7 @@ struct SettingsView: View {
             } label: {
                 SettingsRow(icon: .iconInfo, title: "About") {
                     Image(systemName: "chevron.right")
-                        .font(.system(size: 14, weight: .semibold))
+                        .font(.scaled(size: 14, weight: .semibold))
                         .foregroundStyle(.tertiaryLabel)
                 }
             }
@@ -241,7 +239,7 @@ struct SettingsView: View {
             } label: {
                 SettingsRow(systemImage: "ladybug.fill", title: "Debug") {
                     Image(systemName: "chevron.right")
-                        .font(.system(size: 14, weight: .semibold))
+                        .font(.scaled(size: 14, weight: .semibold))
                         .foregroundStyle(.tertiaryLabel)
                 }
             }
@@ -261,7 +259,7 @@ struct SettingsView: View {
         } label: {
             SettingsRow(icon: .iconRaiseHand, title: "Suggest a feature") {
                 Image(systemName: "chevron.right")
-                    .font(.system(size: 14, weight: .semibold))
+                    .font(.scaled(size: 14, weight: .semibold))
                     .foregroundStyle(.tertiaryLabel)
             }
         }
@@ -290,7 +288,7 @@ struct SettingsView: View {
                         .tint(.secondaryLabel)
                 } else {
                     Image(systemName: "chevron.right")
-                        .font(.system(size: 14, weight: .semibold))
+                        .font(.scaled(size: 14, weight: .semibold))
                         .foregroundStyle(.tertiaryLabel)
                 }
             }
@@ -303,14 +301,14 @@ struct SettingsView: View {
         Button {
             openURL(SupportLinks.writeReview)
         } label: {
-            HStack(alignment: .top, spacing: 12) {
+            AdaptiveRow(alignment: .top, spacing: 12, minGap: 0, stackedSpacing: 12) {
                 VStack(alignment: .leading, spacing: 8) {
                     Text("Rate Sato")
-                        .font(.system(size: 17, weight: .bold))
+                        .font(.scaled(size: 17, weight: .bold))
                         .foregroundStyle(.label)
 
                     Text("If this app has been helpful, leave an app store review. It helps a lot.")
-                        .font(.system(size: 14))
+                        .font(.scaled(size: 14))
                         .foregroundStyle(.secondaryLabel)
                         .fixedSize(horizontal: false, vertical: true)
                         .multilineTextAlignment(.leading)
@@ -318,15 +316,13 @@ struct SettingsView: View {
                     HStack(spacing: 2) {
                         ForEach(0..<5, id: \.self) { _ in
                             Image(systemName: "star.fill")
-                                .font(.system(size: 15))
+                                .font(.scaled(size: 15))
                                 .foregroundStyle(.yellow)
                         }
                     }
                     .accessibilityHidden(true)
                 }
-
-                Spacer(minLength: 0)
-
+            } trailing: {
                 Image(.rateIllustration)
                     .resizable()
                     .scaledToFit()
@@ -349,33 +345,24 @@ struct SettingsView: View {
             Button {
                 openURL(SupportLinks.cryptoContacts)
             } label: {
-                HStack(spacing: 12) {
-                    Image(.cryptoContactsIcon)
-                        .resizable()
-                        .scaledToFit()
-                        .frame(width: 45, height: 45)
-                        .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
-                        .accessibilityHidden(true)
-
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("Crypto Contacts")
-                            .font(.system(size: 17, weight: .semibold))
-                            .foregroundStyle(.label)
-
-                        Text("Store all your wallet addresses")
-                            .font(.system(size: 15))
-                            .foregroundStyle(.secondaryLabel)
+                Group {
+                    if textSize.isAccessibilitySize {
+                        VStack(alignment: .leading, spacing: 12) {
+                            HStack {
+                                cryptoContactsIcon
+                                Spacer(minLength: 8)
+                                getPill
+                            }
+                            cryptoContactsText
+                        }
+                    } else {
+                        HStack(spacing: 12) {
+                            cryptoContactsIcon
+                            cryptoContactsText
+                            Spacer(minLength: 0)
+                            getPill
+                        }
                     }
-                    .multilineTextAlignment(.leading)
-
-                    Spacer(minLength: 0)
-
-                    Text("Get")
-                        .font(.system(size: 17, weight: .semibold))
-                        .foregroundStyle(.brand)
-                        .padding(.horizontal, 12)
-                        .frame(height: 28)
-                        .background(Capsule().fill(.pillFill))
                 }
                 .padding(16)
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -389,25 +376,62 @@ struct SettingsView: View {
         }
     }
 
+    private var cryptoContactsIcon: some View {
+        Image(.cryptoContactsIcon)
+            .resizable()
+            .scaledToFit()
+            .frame(width: appIconSize, height: appIconSize)
+            .clipShape(RoundedRectangle(cornerRadius: appIconSize * 10 / 45, style: .continuous))
+            .accessibilityHidden(true)
+    }
+
+    private var cryptoContactsText: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text("Crypto Contacts")
+                .font(.scaled(size: 17, weight: .semibold))
+                .foregroundStyle(.label)
+
+            Text("Store all your wallet addresses")
+                .font(.scaled(size: 15))
+                .foregroundStyle(.secondaryLabel)
+        }
+        .multilineTextAlignment(.leading)
+    }
+
+    private var getPill: some View {
+        Text("Get")
+            .font(.scaled(size: 17, weight: .semibold))
+            .foregroundStyle(.brand)
+            .padding(.horizontal, 12)
+            .padding(.vertical, 3)
+            .frame(minHeight: 28)
+            .background(Capsule().fill(.pillFill))
+    }
+
     private var footer: some View {
         VStack(spacing: 4) {
             Image(systemName: "heart.fill")
-                .font(.system(size: 13))
+                .font(.scaled(size: 13))
                 .foregroundStyle(.brand)
                 .accessibilityHidden(true)
 
             Text("Designed by")
-                .font(.system(size: 13))
+                .font(.scaled(size: 13))
                 .foregroundStyle(.secondaryLabel)
 
-            Link(destination: SupportLinks.designer) {
+            Button {
+                page = SupportLinks.designer
+            } label: {
                 Text("mekarya")
-                    .font(.system(size: 13, weight: .semibold))
+                    .font(.scaled(size: 13, weight: .semibold))
                     .foregroundStyle(.label)
             }
+            .buttonStyle(.plain)
+            .accessibilityAddTraits(.isLink)
+            .webPage($page)
 
             Text("2026 Sato. \(appVersion)")
-                .font(.system(size: 12))
+                .font(.scaled(size: 12))
                 .foregroundStyle(.tertiaryLabel)
                 .padding(.top, 8)
         }
@@ -422,14 +446,15 @@ struct AboutView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
                 Text("Sato is a calm, watch-only bitcoin tracker for long-term holders. It stores no private keys and has no account.")
-                    .font(.system(size: 15))
+                    .font(.scaled(size: 15))
                     .foregroundStyle(.secondaryLabel)
                     .fixedSize(horizontal: false, vertical: true)
 
                 SettingsGroup(title: "Data") {
                     SettingsLinkRow(
                         icon: .iconGlobe,
-                        title: "Balances by mempool.space",
+                        // Breaks after the dot when large text has to wrap it.
+                        title: "Balances by mempool.\u{200B}space",
                         url: SupportLinks.blockExplorer
                     )
                     SettingsLinkRow(
@@ -440,7 +465,7 @@ struct AboutView: View {
                 }
             }
             .padding(.horizontal, 16)
-            .padding(.top, 16)
+            .padding(.vertical, 16)
         }
         .background(.appBackground)
         .navigationTitle("About")

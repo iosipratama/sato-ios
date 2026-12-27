@@ -32,22 +32,22 @@ long-term Bitcoin holder. someone who bought and isn't selling. They don't want 
 
 ## Architecture
 
-- **SwiftUI + SwiftData** (no UIKit, no third-party dependencies)
+- **SwiftUI + SwiftData** (no third-party dependencies; UIKit only where SwiftUI has no answer on iOS 18, such as `PrivacyCover` and the in-app Safari page)
 - **Platform:** iPhone and iPad (`TARGETED_DEVICE_FAMILY = "1,2"`, app and widgets), iOS 18 and later, from 1.3. Home is a `NavigationSplitView`: wallet list in the sidebar, `WalletDetailView` in the detail column, a 2pt brand outline on the selected card. The sidebar is 360–440pt (ideal 400) and keeps the system sidebar toggle: `.toolbar(removing: .sidebarToggle)` makes iPadOS ignore the column width and fall back to 320, which wraps long wallet names. It collapses to the iPhone stack whenever the window is compact, so iPhone and narrow iPad windows share one navigation model; `HomeView.showsColumns` (the window's size class) decides selection behaviour. Wide content is held to a centred column with `readableWidth(_:)` — `.readableContent` (640) for cards, `.readableProse` (560) for Welcome, the Paywall and the big capsule button. Every iPhone is narrower than both, so these never change the iPhone layout. iPad App Store screenshots live in `app-ipad-pro-3gen-129` (13-inch)
 - **Sync:** SwiftData mirrors to the user's private CloudKit database (`iCloud.com.iosipratama.BitcoinTracker`), always on, no toggle — iOS Settings › iCloud is the off switch. CloudKit rules apply to every model change: each attribute optional or defaulted, every relationship optional with an inverse, no `@Attribute(.unique)`. Production schema changes are additive only and must be deployed in CloudKit Console before each release that changes the models. `Wallet.addresses` is optional for this reason; read through `addressList`, append through `add(_:)`
 - **Models:** `Wallet` (name, createdAt, optional symbol/accent raw strings, cascade → addresses, `freeLimit`, optional `extendedKey` + address type) and `BitcoinAddress` (address, `balanceSatoshis`, `pendingSatoshis`, lastUpdated, fetchError, optional `derivationChain`/`derivationIndex`). Supporting value types: `AddressBalance`, `Quote`, `FiatCurrency` (29 currencies), `WalletSymbol`, `WalletAccent`, `AppTheme`, `SupportLinks`, `SupportEnvironment`
 - **Services:**
-  - `BitcoinAPIService` — `actor`; fetches on-chain balance from Esplora-compatible explorers, mempool.space first, then mempool.emzy.de and blockstream.info as fallbacks
+  - `BitcoinAPIService` — `actor`; fetches on-chain balance from Esplora-compatible explorers, mempool.space first, then btcscan.org, mempool.emzy.de and blockstream.info as fallbacks (some ISPs block one or more; the last to answer is tried first)
   - `PriceService` — `actor`; fetches BTC price via CoinGecko, 60-second in-memory cache
   - `StoreManager` — `@Observable @MainActor`; the only file that imports StoreKit. One non-consumable (`…​.plus`) lifts the wallet limit
   - `AppLock` — `@Observable @MainActor`; Face ID (device owner authentication) on launch and return from background, plus the app-switcher cover. `PrivacyCover` draws both in its own alert-level `UIWindow` so it sits above sheets
-  - `ActivityStore` — `@Observable @MainActor`; Recent activity per wallet (last 10, netted across the wallet's addresses), cached in `Application Support/RecentActivity.json` rather than SwiftData so it stays off iCloud. Refetches when the balance changes or the cache is over two minutes old; a failed fetch keeps the cached list
+  - `ActivityStore` — `@Observable @MainActor`; Recent activity per wallet (last 10, netted across the wallet's addresses), cached in `Application Support/RecentActivity.json` rather than SwiftData so it stays off iCloud. Refetches when the balance changes or the cache is over two minutes old; a failed fetch keeps the cached list, and `prune(keeping:)` drops the history of deleted wallets
   - `ReviewPrompt` — decides whether the app has earned the right to ask for a review
   - `AddressScanner` — finds an extended key's used addresses (gap limit 20; a lighter lookahead on routine refreshes, the full gap at most daily, tracked on-device by `KeyScanLog`). Found addresses are stored as ordinary `BitcoinAddress` rows tagged with chain and index, so totals, activity and the widget read them unchanged; spent ones (`isSpentDerived`) are hidden and rechecked daily
 - **Extended keys (xpub/ypub/zpub):** one per wallet, watch-only. `Derivation/` holds the hand-written crypto (secp256k1, RIPEMD-160, Base58Check, Bech32, BIP 32 public derivation); it's compiled into the app and the `SatoTests` target, which checks it against the BIP 32/44/49/84 vectors and runs on the Mac without the app (`bitrig test -scheme SatoTests`). Private, testnet and multisig keys are refused
-- **ViewModel:** `PortfolioViewModel` drives the home screen
+- **ViewModel:** `PortfolioViewModel` drives the home screen. Balances refresh on launch, on pull, and on returning to the app when the last refresh is over five minutes old or failed (`isDueOnReturn`)
 - **Views:** `RootView`, `WelcomeView`, `HomeView`, `WalletDetailView`, `AddWalletFlow`, `AddAddressView`, `WalletCustomizer`, `SettingsView`, `PaywallView`, `DebugView`
-- **Helpers:** `WalletCard`, `AnimatingNumber`, `ProminentCapsuleButton`, `SettingsRow`, `StaleStamp`
+- **Helpers:** `AdaptiveRow` (two ends of a row, stacked at accessibility text sizes), `WalletCard`, `AnimatingNumber`, `ProminentCapsuleButton`, `SettingsRow`, `StaleStamp`, `webPage(_:)` (web pages open in the app; App Store and mail links use `openURL`)
 - **Extensions:** `Color+Extensions` (adaptive palette — every token carries a light and a dark value via `Color(light:dark:)` — plus `cardRadius`/`rowRadius`), `Font+Extensions`, `Double+Bitcoin`
 
 ## Purchases
@@ -60,13 +60,13 @@ The listing lives in `appStoreConnect/` and syncs through Bitrig. Edit those fil
 
 ## Git
 
-Solo workflow, one long-lived branch: `main` (remote `origin` on GitHub).
+Solo workflow, two long-lived branches (remote `origin` on GitHub): `main` is what has been released or submitted, `develop` is where work in progress collects for the next release.
 
-- **Small fixes** go straight to `main`.
-- **Big work** goes on a short-lived feature branch off `main`, merged back when done, then deleted.
-- **Push** `main` and any new tags to GitHub at the end of every session: `git push origin main --follow-tags`.
+- **Work** goes on a short-lived branch off `develop` (`feature/…`, `fix/…`), comes back through a pull request into `develop`, then the branch is deleted. Pull requests default to `main` on GitHub, so set the base to `develop`.
+- **Releases:** merge `develop` into `main` when a version is ready to submit, and build and tag from `main`.
+- **Push** `develop`, `main` and any new tags to GitHub at the end of every session: `git push origin develop main --follow-tags`.
 - **Release tags.** Every App Store submission gets an annotated tag, per platform, at the commit that was built: `ios/1.0`, `ios/1.3`, `mac/1.0.3`, and so on. The message carries the date, e.g. `git tag -a ios/1.4 <commit> -m "Sato 1.4 (build 2) for iOS, uploaded 2026-12-01, submitted 2026-12-01"`. If the build is rejected and a new build is submitted, move the tag to the new build (`git tag -fa`, then `git push origin -f <tag>`) and say so in its message. The tagged commit is the last one before the upload; when the commits between the code that was built and that one only touched the listing, docs or the recorded build number, the message names the last code commit. Bitrig records the build number App Store Connect assigned in a "Record build N of X.Y" commit, sometimes just after the upload — when that commit is the only thing after the built code, tag it.
-- **Hotfixes** for a critical bug in a released version: branch from its tag (`git switch -c hotfix/ios-1.1.1 ios/1.1`), bump `MARKETING_VERSION`, fix, submit, tag `ios/1.1.1` on the branch, merge the branch into `main`, delete it, push.
+- **Hotfixes** for a critical bug in a released version: branch from its tag (`git switch -c hotfix/ios-1.1.1 ios/1.1`), bump `MARKETING_VERSION`, fix, submit, tag `ios/1.1.1` on the branch, merge the branch into `main` and `develop`, delete it, push.
 
 ## Key conventions
 
@@ -75,6 +75,7 @@ Solo workflow, one long-lived branch: `main` (remote `origin` on GitHub).
 - Prefer editing existing files over creating new ones
 - No comments unless the WHY is non-obvious
 - No third-party packages — keep it dependency-free
+- Text follows the iPhone's text size: `.font(.scaled(size:weight:))` from `Font+Extensions`, never `.font(.system(size:))`, which is only for symbols drawn inside a shape. Large must look exactly as designed; anything that changes for bigger text is conditional on `dynamicTypeSize`. Balances use `fittingTextSize()` so they step down rather than truncate, and rows stack at accessibility sizes
 - iOS 26 is the reference design; iOS 18 is the floor because it runs on the same iPhones as iOS 17 (XR/XS and later), so going lower gains no devices. iOS 26 APIs (Liquid Glass, scroll edge effects) go behind `#available(iOS 26.0, *)` with a plain iOS 18 fallback that keeps the colour roles, e.g. `softScrollEdge(for:)` and `SheetConfirmButton`
 
 

@@ -8,8 +8,11 @@ struct HomeView: View {
     @Environment(PortfolioViewModel.self) private var viewModel
     @Environment(StoreManager.self) private var store
     @Environment(WidgetRouter.self) private var router
+    @Environment(ActivityStore.self) private var activity
     @Environment(\.requestReview) private var requestReview
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    @Environment(\.dynamicTypeSize) private var textSize
+    @Environment(\.scenePhase) private var scenePhase
 
     @State private var showAddWallet = false
     @State private var showSettings = false
@@ -24,7 +27,6 @@ struct HomeView: View {
     @State private var knownWalletCount: Int?
 
     #if DEBUG
-    @Environment(ActivityStore.self) private var activity
     @AppStorage(AppStorageKey.forcesEmptyState) private var forcesEmptyState = false
     #endif
 
@@ -82,11 +84,16 @@ struct HomeView: View {
             #endif
             await refresh()
         }
+        .onChange(of: scenePhase) { _, phase in
+            guard phase == .active, viewModel.isDueOnReturn else { return }
+            Task { await refresh() }
+        }
     }
 
     #if DEBUG && targetEnvironment(simulator)
-    /// A fresh simulator opens on the screenshot set, in dark, so App Store
-    /// captures need no setup. Once per simulator, and never over real wallets.
+    /// A fresh simulator opens on the screenshot set, in dark and in dollars,
+    /// so App Store captures need no setup. Once per simulator, and never over
+    /// real wallets.
     private func seedSampleWalletsOnce() {
         let key = "debugDidSeedSampleWallets"
         guard ScreenshotScene.current == nil, !UserDefaults.standard.bool(forKey: key) else { return }
@@ -97,6 +104,7 @@ struct HomeView: View {
 
         UserDefaults.standard.set(true, forKey: ScreenshotScene.demoBalancesKey)
         viewModel.theme = .dark
+        viewModel.selectedCurrency = .usd
         let seeded = SampleWallet.replaceAll(in: modelContext, demo: true)
         for (wallet, sample) in zip(seeded, SampleWallet.all) {
             activity.seed(wallet, items: SampleWallet.demoActivity(for: sample))
@@ -139,7 +147,9 @@ struct HomeView: View {
                 walletList
             }
         }
-        .safeAreaInset(edge: .bottom) { quoteFooter }
+        .safeAreaInset(edge: .bottom) {
+            if pinsQuote { quoteFooter }
+        }
         .background(.appBackground)
         .navigationTitle("Wallet")
         .navigationBarTitleDisplayMode(.inline)
@@ -208,6 +218,17 @@ struct HomeView: View {
         // start with a full scan, not this device's memory of the last one.
         if let key = wallet.parsedKey { KeyScanLog.forget(key) }
         modelContext.delete(wallet)
+        // Not left to autosave: an app closed moments later would bring the
+        // wallet back.
+        try? modelContext.save()
+        pruneActivity()
+    }
+
+    /// Asks the store rather than the query, which can still be empty on a cold
+    /// launch and would read as every wallet having been deleted.
+    private func pruneActivity() {
+        guard let remaining = try? modelContext.fetch(FetchDescriptor<Wallet>()) else { return }
+        activity.prune(keeping: remaining)
     }
 
     /// With two columns there is always room for a wallet, and an empty right
@@ -221,7 +242,7 @@ struct HomeView: View {
             .id(selectedWallet.persistentModelID)
         } else {
             Text(wallets.isEmpty ? "" : "Select a wallet")
-                .font(.system(size: 17, weight: .semibold))
+                .font(.scaled(size: 17, weight: .semibold))
                 .fontDesign(.rounded)
                 .foregroundStyle(Custom.labelQuaternary)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -260,6 +281,7 @@ struct HomeView: View {
         }
         #endif
         await viewModel.refreshBalances(wallets: wallets)
+        pruneActivity()
         WidgetBridge.publish(context: modelContext, formatter: viewModel.formatter)
     }
 
@@ -303,6 +325,14 @@ struct HomeView: View {
                     }
                 }
             }
+
+            if !pinsQuote {
+                quoteFooter
+                    .padding(.top, 16)
+                    .listRowInsets(EdgeInsets())
+                    .listRowBackground(Color.clear)
+                    .listRowSeparator(.hidden)
+            }
         }
         .listStyle(.plain)
         .contentMargins(.top, 16, for: .scrollContent)
@@ -322,6 +352,12 @@ struct HomeView: View {
             .frame(maxWidth: .infinity)
     }
 
+    /// Larger text makes both the cards and the quote taller, and a pinned quote
+    /// would sit on top of the last wallet. There it follows the list instead.
+    private var pinsQuote: Bool {
+        showsEmptyState ? !textSize.isAccessibilitySize : textSize < .xxLarge
+    }
+
     /// Pinned rather than scrolled: `safeAreaInset` also insets the list content,
     /// so the last card can still be reached.
     private var quoteFooter: some View {
@@ -331,7 +367,7 @@ struct HomeView: View {
                 .accessibilityHidden(true)
 
             Text(Quotes.current)
-                .font(.system(size: 14))
+                .font(.scaled(size: 14))
                 .italic()
                 .multilineTextAlignment(.center)
         }
@@ -339,21 +375,37 @@ struct HomeView: View {
         // and stating it twice is how they drift apart.
         .foregroundStyle(Custom.labelQuaternary)
         .frame(maxWidth: .infinity)
-        .padding(.horizontal, 64)
+        .padding(.horizontal, textSize.isAccessibilitySize ? 24 : 64)
         .padding(.bottom, 8)
         .accessibilityElement(children: .combine)
     }
 
     /// No button of its own: the copy points at the toolbar's plus, which is
     /// where adding a wallet lives everywhere else in the app.
+    @ViewBuilder
     private var emptyState: some View {
+        if textSize.isAccessibilitySize {
+            ScrollView {
+                VStack(spacing: 48) {
+                    emptyMessage
+                    quoteFooter
+                }
+                .padding(.vertical, 24)
+            }
+        } else {
+            emptyMessage
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
+    }
+
+    private var emptyMessage: some View {
         VStack(spacing: 12) {
             Text("No wallets yet")
-                .font(.system(size: 19, weight: .semibold))
+                .font(.scaled(size: 19, weight: .semibold))
                 .foregroundStyle(Custom.labelPrimary)
 
             Text("Tap + to add an address and name it.")
-                .font(.system(size: 16, weight: .light))
+                .font(.scaled(size: 16, weight: .light))
                 .tracking(0.34)
                 .foregroundStyle(Custom.labelSecondary)
                 // A layer opacity in the design, on top of the already
@@ -362,8 +414,7 @@ struct HomeView: View {
         }
         .fontDesign(.rounded)
         .multilineTextAlignment(.center)
-        .padding(.horizontal, 58)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .padding(.horizontal, textSize.isAccessibilitySize ? 24 : 58)
         .accessibilityElement(children: .combine)
         .accessibilityLabel("No wallets yet. Use the Add Wallet button to add an address and name it.")
     }

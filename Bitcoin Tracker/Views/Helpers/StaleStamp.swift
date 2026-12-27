@@ -22,7 +22,7 @@ struct StaleStamp: View {
 
                 Image(systemName: "exclamationmark.arrow.trianglehead.2.clockwise.rotate.90")
             }
-            .font(.system(size: 12))
+            .font(.scaled(size: 12))
             .foregroundStyle(.tertiaryLabel)
             // One element: the glyph alone is ambiguous to VoiceOver.
             .accessibilityElement(children: .ignore)

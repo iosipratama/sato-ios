@@ -157,6 +157,13 @@ final class StoreManager {
         }
     }
 
+    /// The paywall opens without the outcome of an earlier attempt, such as a
+    /// restore from Settings. A purchase awaiting approval is still news.
+    func clearMessage() {
+        guard !isAwaitingApproval else { return }
+        message = nil
+    }
+
     // MARK: - Restore
 
     func restore() async {

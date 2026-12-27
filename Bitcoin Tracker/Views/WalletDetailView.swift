@@ -21,6 +21,9 @@ struct WalletDetailView: View {
     /// gradient still coloured where it gets cut, which shows as a hard line.
     private let glowRadius: CGFloat = 150
 
+    @Environment(\.dynamicTypeSize) private var textSize
+    @ScaledMetric(relativeTo: .largeTitle) private var tileSize: CGFloat = 44
+
     private var oldestUpdate: Date? { wallet.lastUpdated }
 
     var body: some View {
@@ -92,12 +95,12 @@ struct WalletDetailView: View {
             .frame(height: glowRadius * 2)
 
             VStack(spacing: 12) {
-                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                RoundedRectangle(cornerRadius: tileSize * 12 / 44, style: .continuous)
                     .fill(wallet.accent.color)
-                    .frame(width: 44, height: 44)
+                    .frame(width: tileSize, height: tileSize)
                     .overlay {
                         Image(systemName: wallet.symbol.systemName)
-                            .font(.system(size: 20, weight: .semibold))
+                            .font(.system(size: tileSize * 20 / 44, weight: .semibold))
                             .foregroundStyle(.onAccent)
                     }
                     .accessibilityHidden(true)
@@ -117,20 +120,23 @@ struct WalletDetailView: View {
 
                     if let suffix = viewModel.amountSuffix {
                         Text(suffix)
-                            .font(.system(size: 17, weight: .semibold))
+                            .font(.scaled(size: 17, weight: .semibold))
                             .foregroundStyle(.secondaryLabel)
                     }
                 }
                 .lineLimit(1)
                 .minimumScaleFactor(0.5)
+                .fittingTextSize()
                 .padding(.horizontal, 24)
 
                 fiatLine
 
                 if wallet.balance.hasPending {
                     Text("\(viewModel.formattedPending(wallet.balance.pendingSatoshis)) pending confirmation")
-                        .font(.system(size: 13))
+                        .font(.scaled(size: 13))
                         .foregroundStyle(.brand)
+                        .multilineTextAlignment(.center)
+                        .padding(.horizontal, 24)
                 }
             }
             .padding(.vertical, 40)
@@ -145,7 +151,7 @@ struct WalletDetailView: View {
             if viewModel.isFiatAvailable {
                 HStack(spacing: 6) {
                     Text("\u{2261}")
-                        .font(.system(size: 15, weight: .semibold))
+                        .font(.scaled(size: 15, weight: .semibold))
                         .foregroundStyle(.tertiaryLabel)
 
                     Group {
@@ -159,15 +165,16 @@ struct WalletDetailView: View {
                             }
                         }
                     }
-                    .font(.system(size: 17, weight: .semibold))
+                    .font(.scaled(size: 17, weight: .semibold))
                     .foregroundStyle(.secondaryLabel)
                 }
                 .lineLimit(1)
                 .minimumScaleFactor(0.6)
+                .fittingTextSize()
                 .padding(.horizontal, 24)
             } else {
                 Text("Price unavailable")
-                    .font(.system(size: 15))
+                    .font(.scaled(size: 15))
                     .foregroundStyle(.tertiaryLabel)
             }
         }
@@ -178,32 +185,33 @@ struct WalletDetailView: View {
         if let progress = wallet.goalProgress, let goalBTC = wallet.goalBTC {
             VStack(alignment: .leading, spacing: 10) {
                 Text("Goal")
-                    .font(.system(size: 17, weight: .semibold))
+                    .font(.scaled(size: 17, weight: .semibold))
                     .foregroundStyle(.secondaryLabel)
                     .padding(.horizontal, 20)
 
                 VStack(alignment: .leading, spacing: 14) {
-                    HStack(alignment: .firstTextBaseline, spacing: 4) {
-                        if let prefix = viewModel.amountPrefix {
-                            Text(prefix)
-                                .font(.walletBalanceMark)
-                                .foregroundStyle(Custom.labelTertiary)
+                    AdaptiveRow(alignment: .firstTextBaseline, spacing: 4) {
+                        HStack(alignment: .firstTextBaseline, spacing: 4) {
+                            if let prefix = viewModel.amountPrefix {
+                                Text(prefix)
+                                    .font(.walletBalanceMark)
+                                    .foregroundStyle(Custom.labelTertiary)
+                            }
+
+                            Text(viewModel.formattedGoalAmount(btc: goalBTC))
+                                .font(.walletBalance)
+                                .foregroundStyle(.label)
+
+                            if let suffix = viewModel.amountSuffix {
+                                Text(suffix)
+                                    .font(.walletFiat)
+                                    .foregroundStyle(Custom.labelTertiary)
+                            }
                         }
-
-                        Text(viewModel.formattedGoalAmount(btc: goalBTC))
-                            .font(.walletBalance)
-                            .foregroundStyle(.label)
-
-                        if let suffix = viewModel.amountSuffix {
-                            Text(suffix)
-                                .font(.walletFiat)
-                                .foregroundStyle(Custom.labelTertiary)
-                        }
-
-                        Spacer(minLength: 8)
-
+                        .fittingTextSize(when: textSize.isAccessibilitySize)
+                    } trailing: {
                         Text(viewModel.formattedGoalPercent(progress))
-                            .font(.system(size: 17, weight: .semibold))
+                            .font(.scaled(size: 17, weight: .semibold))
                             .foregroundStyle(.brand)
                     }
                     .lineLimit(1)
@@ -234,24 +242,23 @@ struct WalletDetailView: View {
         if wallet.addressList.isEmpty && !wallet.hasExtendedKey {
             VStack(spacing: 10) {
                 Text("No addresses yet")
-                    .font(.system(size: 17, weight: .semibold))
+                    .font(.scaled(size: 17, weight: .semibold))
                     .foregroundStyle(.secondaryLabel)
 
                 Text("Add a Bitcoin address to start tracking.")
-                    .font(.system(size: 15))
+                    .font(.scaled(size: 15))
                     .foregroundStyle(.tertiaryLabel)
             }
+            .multilineTextAlignment(.center)
             .frame(maxWidth: .infinity)
             .padding(.top, 48)
         } else {
             VStack(alignment: .leading, spacing: 10) {
-                HStack(alignment: .firstTextBaseline) {
+                AdaptiveRow(alignment: .firstTextBaseline) {
                     Text(shown.count == 1 ? "Address" : "Addresses")
-                        .font(.system(size: 17, weight: .semibold))
+                        .font(.scaled(size: 17, weight: .semibold))
                         .foregroundStyle(.secondaryLabel)
-
-                    Spacer()
-
+                } trailing: {
                     StaleStamp(updated: oldestUpdate, didFail: viewModel.lastRefreshFailed)
                 }
                 .padding(.horizontal, 20)
@@ -285,8 +292,9 @@ struct WalletDetailView: View {
                     Text(wallet.spentDerivedCount == 1
                         ? "1 spent address hidden"
                         : "\(wallet.spentDerivedCount) spent addresses hidden")
-                        .font(.system(size: 13))
+                        .font(.scaled(size: 13))
                         .foregroundStyle(.tertiaryLabel)
+                        .multilineTextAlignment(.center)
                         .frame(maxWidth: .infinity)
                         .padding(.top, 4)
                 }
@@ -298,6 +306,7 @@ struct WalletDetailView: View {
     private func deleteAddress(_ address: BitcoinAddress) {
         wallet.addresses?.removeAll { $0.id == address.id }
         modelContext.delete(address)
+        try? modelContext.save()
     }
 }
 
@@ -321,20 +330,22 @@ struct ExtendedKeyRow: View {
         Button(action: copy) {
             HStack(spacing: 12) {
                 Image(systemName: "key.horizontal")
-                    .font(.system(size: 15, weight: .semibold))
+                    .font(.scaled(size: 15, weight: .semibold))
                     .foregroundStyle(.secondaryLabel)
                     .accessibilityHidden(true)
 
                 VStack(alignment: .leading, spacing: 4) {
                     Text(BitcoinAddress.shortened(wallet.extendedKey ?? ""))
-                        .font(.system(size: 15, weight: .semibold))
+                        .font(.scaled(size: 15, weight: .semibold))
                         .tracking(1.5)
                         .foregroundStyle(.label)
                         .lineLimit(1)
+                        .fittingTextSize()
 
                     Text(detail)
-                        .font(.system(size: 13))
+                        .font(.scaled(size: 13))
                         .foregroundStyle(.tertiaryLabel)
+                        .multilineTextAlignment(.leading)
                 }
 
                 Spacer(minLength: 8)
@@ -342,7 +353,7 @@ struct ExtendedKeyRow: View {
                 if didCopy {
                     Label("Copied", systemImage: "checkmark")
                         .labelStyle(.titleAndIcon)
-                        .font(.system(size: 13, weight: .semibold))
+                        .font(.scaled(size: 13, weight: .semibold))
                         .foregroundStyle(.brand)
                         .transition(.opacity)
                 }
@@ -384,6 +395,7 @@ struct AddressRow: View {
     let viewModel: PortfolioViewModel
 
     @State private var didCopy = false
+    @Environment(\.dynamicTypeSize) private var textSize
 
     /// A stale figure is still a true one; only an address that has never
     /// resolved has nothing to show.
@@ -409,18 +421,24 @@ struct AddressRow: View {
                         .foregroundStyle(Custom.labelTertiary)
                 }
 
-                if address.balance.hasPending {
-                    Text("\(viewModel.formattedPending(address.pendingSatoshis)) pending")
-                        .font(.system(size: 12))
-                        .foregroundStyle(.brand)
-                }
+                if !textSize.isAccessibilitySize { pendingLine }
             }
             .lineLimit(1)
             .minimumScaleFactor(0.6)
+            .fittingTextSize(when: textSize.isAccessibilitySize)
         } else if let error = address.fetchError {
             Text(error)
-                .font(.system(size: 13))
+                .font(.scaled(size: 13))
                 .foregroundStyle(.tertiaryLabel)
+        }
+    }
+
+    /// Beside the balance, or under it at the sizes where rows stack.
+    @ViewBuilder private var pendingLine: some View {
+        if address.balance.hasPending {
+            Text("\(viewModel.formattedPending(address.pendingSatoshis)) pending")
+                .font(.scaled(size: 12))
+                .foregroundStyle(.brand)
         }
     }
 
@@ -429,7 +447,7 @@ struct AddressRow: View {
         if didCopy {
             Label("Copied", systemImage: "checkmark")
                 .labelStyle(.titleAndIcon)
-                .font(.system(size: 13, weight: .semibold))
+                .font(.scaled(size: 13, weight: .semibold))
                 .foregroundStyle(.brand)
                 .transition(.opacity)
         } else if hasEverLoaded, viewModel.showsFiatValues {
@@ -444,6 +462,7 @@ struct AddressRow: View {
             }
             .lineLimit(1)
             .minimumScaleFactor(0.6)
+            .fittingTextSize(when: textSize.isAccessibilitySize)
         }
     }
 
@@ -457,18 +476,19 @@ struct AddressRow: View {
                 // checked character by character, and the letter spacing gives
                 // the eye the same footholds without leaving the rounded face.
                 Text(address.shortAddress)
-                    .font(.system(size: 15, weight: .semibold))
+                    .font(.scaled(size: 15, weight: .semibold))
                     .tracking(1.5)
                     .foregroundStyle(.label)
                     .lineLimit(1)
+                    .fittingTextSize()
 
-                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                AdaptiveRow(alignment: .firstTextBaseline, spacing: 8) {
                     balanceLine
-
-                    Spacer(minLength: 8)
-
+                } trailing: {
                     trailingLine
                 }
+
+                if textSize.isAccessibilitySize, hasEverLoaded { pendingLine }
             }
             .padding(16)
             .frame(maxWidth: .infinity, alignment: .leading)
